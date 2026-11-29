@@ -1,0 +1,58 @@
+# SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES.
+# Claims intelligence is triage / documentation guidance only. Coverage and payment decisions are made by
+# a human adjuster or claims examiner. This file drives missing-information checks only.
+version: "1.0.0"
+synthetic: true
+designation: "SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES."
+claim_types:
+  - claim_type: auto_collision
+    product_line: auto
+    display_name: Auto collision
+    required_documents: [fnol_report, repair_estimate, photos_description]
+    conditional_documents:
+      - doc_type: police_report
+        when: {any: [{fact: data.injuries, op: is_true}, {fact: data.other_party_involved, op: is_true}]}
+    required_fields: [data.loss_date, data.loss_location, data.loss_description, data.vehicle_vin]
+    guidance_doc_ids: [KB-CLM-002]
+  - claim_type: auto_theft
+    product_line: auto
+    display_name: Auto theft
+    required_documents: [fnol_report, police_report]
+    required_fields: [data.loss_date, data.loss_location, data.loss_description, data.vehicle_vin, data.police_report_number]
+    guidance_doc_ids: [KB-CLM-002]
+  - claim_type: property_water
+    product_line: homeowners
+    display_name: Property water damage
+    required_documents: [fnol_report, contractor_estimate, photos_description]
+    required_fields: [data.loss_date, data.loss_location, data.loss_description, data.mitigation_steps]
+    guidance_doc_ids: [KB-CLM-003]
+  - claim_type: property_wind
+    product_line: homeowners
+    display_name: Property wind / hail
+    required_documents: [fnol_report, contractor_estimate, photos_description]
+    required_fields: [data.loss_date, data.loss_location, data.loss_description]
+    guidance_doc_ids: [KB-CLM-003]
+  - claim_type: property_fire
+    product_line: homeowners
+    display_name: Property fire
+    required_documents: [fnol_report, contractor_estimate, photos_description]
+    required_fields: [data.loss_date, data.loss_location, data.loss_description]
+    guidance_doc_ids: [KB-CLM-003]
+  - claim_type: renters_theft
+    product_line: renters
+    display_name: Renters theft
+    required_documents: [fnol_report, police_report, property_inventory]
+    required_fields: [data.loss_date, data.loss_location, data.loss_description, data.police_report_number]
+    guidance_doc_ids: [KB-CLM-004]
+  - claim_type: landlord_tenant_damage
+    product_line: landlord
+    display_name: Landlord tenant-caused damage
+    required_documents: [fnol_report, lease_agreement, inspection_report, contractor_estimate]
+    required_fields: [data.loss_date, data.loss_location, data.loss_description]
+    guidance_doc_ids: [KB-CLM-005]
+  - claim_type: life_death
+    product_line: life
+    display_name: Life death claim
+    required_documents: [claimant_statement, death_certificate, beneficiary_identity_document]
+    required_fields: [data.insured_name, data.date_of_death, data.beneficiary_name]
+    guidance_doc_ids: [KB-CLM-006]

@@ -1,0 +1,129 @@
+/* Motion and depth. Smooth and unhurried rather than bouncy. Only transform and opacity move, so it stays light on a
+   small laptop, and everything stops for people who ask their system for reduced motion (see theme.css). */
+:root { --glide: cubic-bezier(.16, 1, .3, 1); --settle: cubic-bezier(.3, 1.25, .45, 1); }
+
+@keyframes lift { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+@keyframes from-right { from { opacity: 0; transform: translateX(26px); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes fill-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes flip-in { from { opacity: 0; transform: perspective(600px) rotateX(-70deg); } }
+@keyframes tick { 0% { transform: scale(.2); opacity: 0; } 65% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes drift-a { to { transform: translate3d(28%, 18%, 0) scale(1.25); } }
+@keyframes drift-b { to { transform: translate3d(-24%, -14%, 0) scale(.85); } }
+@keyframes drift-c { to { transform: translate3d(12%, -26%, 0) scale(1.15); } }
+@keyframes sweep { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
+@keyframes flow { to { background-position: -200% 0; } }
+@keyframes reveal { from { clip-path: inset(0 100% -10% 0); } to { clip-path: inset(0 -4% -10% 0); } }
+@keyframes halo { 0% { box-shadow: 0 0 0 0 rgba(200, 168, 233, .9); } 100% { box-shadow: 0 0 0 11px rgba(200, 168, 233, 0); } }
+@keyframes drop-in { from { opacity: 0; transform: translate(-50%, -14px) scale(.96); } }
+
+/* ---------- soft moving light ---------- */
+.aurora { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.aurora i { position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; will-change: transform; }
+.aurora i:nth-child(1) { left: -22%; top: -18%; background: radial-gradient(closest-side, rgba(195, 199, 244, .55), transparent); animation: drift-a 17s ease-in-out infinite alternate; }
+.aurora i:nth-child(2) { right: -24%; top: 24%; background: radial-gradient(closest-side, rgba(227, 170, 221, .48), transparent); animation: drift-b 21s ease-in-out infinite alternate; }
+.aurora i:nth-child(3) { left: 14%; bottom: -34%; background: radial-gradient(closest-side, rgba(246, 188, 186, .42), transparent); animation: drift-c 19s ease-in-out infinite alternate; }
+
+/* ---------- pages arrive in order ---------- */
+.page > * { animation: lift .7s var(--glide) both; }
+.page > :nth-child(2) { animation-delay: 60ms; }
+.page > :nth-child(3) { animation-delay: 120ms; }
+.page > :nth-child(4) { animation-delay: 180ms; }
+.page > :nth-child(5) { animation-delay: 240ms; }
+.page > :nth-child(n+6) { animation-delay: 300ms; }
+tbody tr { animation: lift .5s var(--glide) both; animation-delay: 360ms; }
+tbody tr:nth-child(1) { animation-delay: 40ms; }
+tbody tr:nth-child(2) { animation-delay: 70ms; }
+tbody tr:nth-child(3) { animation-delay: 100ms; }
+tbody tr:nth-child(4) { animation-delay: 130ms; }
+tbody tr:nth-child(5) { animation-delay: 160ms; }
+tbody tr:nth-child(6) { animation-delay: 190ms; }
+tbody tr:nth-child(7) { animation-delay: 220ms; }
+tbody tr:nth-child(8) { animation-delay: 250ms; }
+tbody tr:nth-child(9) { animation-delay: 280ms; }
+tbody tr:nth-child(10) { animation-delay: 310ms; }
+
+/* ---------- surfaces respond ---------- */
+.panel { transition: box-shadow .35s var(--glide), border-color .35s; }
+.panel:hover { box-shadow: var(--shadow); border-color: var(--line-2); }
+.figure { isolation: isolate; box-shadow: 0 10px 28px -24px rgba(76, 40, 110, .55); transition: transform .45s var(--settle), box-shadow .45s; }
+.figure:hover { transform: translateY(-5px); }
+.figure::before, .asst .today-card::before { content: ""; position: absolute; inset: -20% auto -20% 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent); transform: translateX(-130%) skewX(-18deg); pointer-events: none; }
+.figure:hover::before, .asst .today-card:hover::before { animation: sweep .9s var(--glide); }
+
+button.primary, .asst button.solid, .signin-form button { position: relative; overflow: hidden; }
+button.primary::after, .asst button.solid::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); transform: translateX(-130%) skewX(-18deg); pointer-events: none; }
+button.primary:hover:not(:disabled)::after, .asst button.solid:hover:not(:disabled)::after { animation: sweep .8s var(--glide); }
+
+/* ---------- navigation ---------- */
+.nav a { transition: background .2s, color .2s, transform .35s var(--settle); }
+.nav a:hover { transform: translateX(3px); }
+.nav a.active::before { animation: grow-y .45s var(--settle) both; }
+.nav a em { animation: tick .5s var(--settle) both; }
+
+/* ---------- data draws itself ---------- */
+.meter > div > i { transform-origin: left; animation: fill-x 1.2s var(--glide) both; animation-delay: .25s; }
+.cell.done { animation: flip-in .55s var(--glide) both; transform-origin: top; }
+.cell.done .result i { animation: tick .45s var(--settle) .12s both; }
+.stop { animation: from-left .45s var(--glide) both; }
+.verdict > strong { animation: reveal .8s var(--glide) both; }
+.check-card { animation: lift .5s var(--glide) both; }
+.tag > b { animation: tick .4s var(--settle) both; }
+.toast { animation: from-right .5s var(--settle); }
+.palette { animation: drop-in .35s var(--glide) both; }
+
+/* ---------- sign-in ---------- */
+.signin-art > :not(.aurora) { position: relative; z-index: 1; }
+.signin-art .aurora i { opacity: .62; }
+.signin-art h1 em { background-image: linear-gradient(100deg, #c3c7f4, #c8a8e9 20%, #e3aadd 40%, #f6bcba 55%, #e3aadd 70%, #c3c7f4 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; animation: flow 9s linear infinite; }
+.signin-art ul li { animation: lift .6s var(--glide) both; }
+.signin-art ul li:nth-child(2) { animation-delay: .12s; }
+.signin-art ul li:nth-child(3) { animation-delay: .24s; }
+.signin-art ul li:nth-child(4) { animation-delay: .36s; }
+.person { transition: transform .4s var(--settle), background .2s, border-color .2s; }
+.person:hover:not(:disabled) { transform: translateX(8px); }
+.avatar { transition: transform .4s var(--settle), border-radius .4s; }
+.person:hover .avatar { transform: rotate(-6deg) scale(1.1); border-radius: 50%; }
+
+/* ---------- assistant ---------- */
+.asst .welcome { position: relative; isolation: isolate; }
+.asst .welcome > :not(.aurora) { position: relative; z-index: 1; }
+.asst .welcome .aurora { inset: -8% -14% 10% -14%; z-index: 0; }
+.asst .welcome .aurora i { opacity: .55; }
+.asst .welcome h2 { animation: reveal 1.1s var(--glide) both; }
+.asst .welcome > p { animation: lift .7s var(--glide) .2s both; }
+.asst .today h3 { animation: lift .6s var(--glide) .25s both; }
+.asst button.today-card { position: relative; overflow: hidden; animation: lift .6s var(--glide) both; transition: transform .45s var(--settle), box-shadow .35s; }
+.asst button.today-card:hover:not(:disabled) { transform: translateY(-5px) scale(1.015); }
+.asst .msg.user { animation: from-right .45s var(--glide) both; }
+.asst .msg.assistant { animation: lift .5s var(--glide) both; }
+.asst .msg.assistant[aria-busy="true"] .mark { animation: halo 1.5s var(--glide) infinite; }
+.asst .thinking span { background: linear-gradient(90deg, var(--fg-3) 35%, var(--fg) 50%, var(--fg-3) 65%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: flow 1.6s linear infinite; }
+.asst .followups button { animation: lift .45s var(--glide) both; }
+.asst .followups button:nth-child(2) { animation-delay: 70ms; }
+.asst .followups button:nth-child(3) { animation-delay: 140ms; }
+.asst .item a { transition: transform .35s var(--settle); display: block; }
+.asst .item:hover a { transform: translateX(3px); }
+.asst .composer { transition: border-color .2s, box-shadow .4s var(--glide), transform .4s var(--glide); }
+.asst .composer:focus-within { box-shadow: 0 22px 48px -26px rgba(150, 90, 190, .55); transform: translateY(-2px); }
+.asst button.go { transition: transform .35s var(--settle), filter .2s; }
+.asst button.go:hover:not(:disabled) { transform: translateY(-2px) scale(1.08); }
+.asst button.go:active:not(:disabled) { transform: scale(.9); }
+
+/* ---------- checklist ---------- */
+.asst .guide .steps li { animation: from-right .45s var(--glide) both; transition: background .35s, border-color .35s, opacity .35s; }
+.asst .guide .steps li:nth-child(2) { animation-delay: 25ms; }
+.asst .guide .steps li:nth-child(3) { animation-delay: 50ms; }
+.asst .guide .steps li:nth-child(4) { animation-delay: 75ms; }
+.asst .guide .steps li:nth-child(5) { animation-delay: 100ms; }
+.asst .guide .steps li:nth-child(6) { animation-delay: 125ms; }
+.asst .guide .steps li:nth-child(7) { animation-delay: 150ms; }
+.asst .guide .steps li:nth-child(8) { animation-delay: 175ms; }
+.asst .guide .steps li:nth-child(n+9) { animation-delay: 200ms; }
+.asst .guide .marks button { transition: transform .3s var(--settle), background .2s, color .2s; }
+.asst .guide .marks button:hover:not(:disabled) { transform: translateY(-2px) scale(1.12); }
+.asst .guide .marks button[aria-pressed="true"] { animation: tick .42s var(--settle); }
+.asst .guide .step-more, .asst .guide .step-note, .asst .guide .warn { animation: lift .35s var(--glide) both; }
+.asst .guide-case .bar i { transition: width .8s var(--glide); background-size: 200% 100%; }
+.asst .guide .sent { animation: tick .6s var(--settle) both; }

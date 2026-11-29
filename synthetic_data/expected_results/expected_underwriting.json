@@ -1,0 +1,526 @@
+{
+ "designation": "SYNTHETIC DEMONSTRATION DATA",
+ "seed": 20261127,
+ "cases": {
+  "APP-2026-0001": {
+   "product_line": "auto",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0002": {
+   "product_line": "auto",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0003": {
+   "product_line": "auto",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0004": {
+   "product_line": "auto",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0005": {
+   "product_line": "auto",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0006": {
+   "product_line": "auto",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0007": {
+   "product_line": "auto",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0008": {
+   "product_line": "auto",
+   "archetype": "missing_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0009": {
+   "product_line": "auto",
+   "archetype": "expired_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0010": {
+   "product_line": "auto",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0011": {
+   "product_line": "auto",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0012": {
+   "product_line": "auto",
+   "archetype": "illegible_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0013": {
+   "product_line": "auto",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0014": {
+   "product_line": "auto",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0015": {
+   "product_line": "auto",
+   "archetype": "identity_mismatch",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0016": {
+   "product_line": "auto",
+   "archetype": "authority_referral",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0017": {
+   "product_line": "auto",
+   "archetype": "coverage_inconsistent",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0018": {
+   "product_line": "auto",
+   "archetype": "ineligible",
+   "expected_final_status": "HUMAN_DECLINE_REVIEW"
+  },
+  "APP-2026-0019": {
+   "product_line": "auto",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0020": {
+   "product_line": "auto",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0021": {
+   "product_line": "homeowners",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0022": {
+   "product_line": "homeowners",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0023": {
+   "product_line": "homeowners",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0024": {
+   "product_line": "homeowners",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0025": {
+   "product_line": "homeowners",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0026": {
+   "product_line": "homeowners",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0027": {
+   "product_line": "homeowners",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0028": {
+   "product_line": "homeowners",
+   "archetype": "missing_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0029": {
+   "product_line": "homeowners",
+   "archetype": "expired_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0030": {
+   "product_line": "homeowners",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0031": {
+   "product_line": "homeowners",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0032": {
+   "product_line": "homeowners",
+   "archetype": "illegible_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0033": {
+   "product_line": "homeowners",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0034": {
+   "product_line": "homeowners",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0035": {
+   "product_line": "homeowners",
+   "archetype": "identity_mismatch",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0036": {
+   "product_line": "homeowners",
+   "archetype": "authority_referral",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0037": {
+   "product_line": "homeowners",
+   "archetype": "coverage_inconsistent",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0038": {
+   "product_line": "homeowners",
+   "archetype": "out_of_territory",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0039": {
+   "product_line": "homeowners",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0040": {
+   "product_line": "homeowners",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0041": {
+   "product_line": "renters",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0042": {
+   "product_line": "renters",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0043": {
+   "product_line": "renters",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0044": {
+   "product_line": "renters",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0045": {
+   "product_line": "renters",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0046": {
+   "product_line": "renters",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0047": {
+   "product_line": "renters",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0048": {
+   "product_line": "renters",
+   "archetype": "missing_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0049": {
+   "product_line": "renters",
+   "archetype": "expired_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0050": {
+   "product_line": "renters",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0051": {
+   "product_line": "renters",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0052": {
+   "product_line": "renters",
+   "archetype": "illegible_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0053": {
+   "product_line": "renters",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0054": {
+   "product_line": "renters",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0055": {
+   "product_line": "renters",
+   "archetype": "identity_mismatch",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0056": {
+   "product_line": "renters",
+   "archetype": "authority_referral",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0057": {
+   "product_line": "renters",
+   "archetype": "coverage_inconsistent",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0058": {
+   "product_line": "renters",
+   "archetype": "out_of_territory",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0059": {
+   "product_line": "renters",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0060": {
+   "product_line": "renters",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0061": {
+   "product_line": "landlord",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0062": {
+   "product_line": "landlord",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0063": {
+   "product_line": "landlord",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0064": {
+   "product_line": "landlord",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0065": {
+   "product_line": "landlord",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0066": {
+   "product_line": "landlord",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0067": {
+   "product_line": "landlord",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0068": {
+   "product_line": "landlord",
+   "archetype": "missing_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0069": {
+   "product_line": "landlord",
+   "archetype": "expired_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0070": {
+   "product_line": "landlord",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0071": {
+   "product_line": "landlord",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0072": {
+   "product_line": "landlord",
+   "archetype": "illegible_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0073": {
+   "product_line": "landlord",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0074": {
+   "product_line": "landlord",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0075": {
+   "product_line": "landlord",
+   "archetype": "identity_mismatch",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0076": {
+   "product_line": "landlord",
+   "archetype": "authority_referral",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0077": {
+   "product_line": "landlord",
+   "archetype": "coverage_inconsistent",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0078": {
+   "product_line": "landlord",
+   "archetype": "ineligible",
+   "expected_final_status": "HUMAN_DECLINE_REVIEW"
+  },
+  "APP-2026-0079": {
+   "product_line": "landlord",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0080": {
+   "product_line": "landlord",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0081": {
+   "product_line": "life",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0082": {
+   "product_line": "life",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0083": {
+   "product_line": "life",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0084": {
+   "product_line": "life",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-2026-0085": {
+   "product_line": "life",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0086": {
+   "product_line": "life",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0087": {
+   "product_line": "life",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-2026-0088": {
+   "product_line": "life",
+   "archetype": "missing_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0089": {
+   "product_line": "life",
+   "archetype": "expired_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0090": {
+   "product_line": "life",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0091": {
+   "product_line": "life",
+   "archetype": "missing_field",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0092": {
+   "product_line": "life",
+   "archetype": "illegible_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0093": {
+   "product_line": "life",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0094": {
+   "product_line": "life",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0095": {
+   "product_line": "life",
+   "archetype": "identity_mismatch",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0096": {
+   "product_line": "life",
+   "archetype": "authority_referral",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0097": {
+   "product_line": "life",
+   "archetype": "coverage_inconsistent",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-2026-0098": {
+   "product_line": "life",
+   "archetype": "ineligible",
+   "expected_final_status": "HUMAN_DECLINE_REVIEW"
+  },
+  "APP-2026-0099": {
+   "product_line": "life",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-2026-0100": {
+   "product_line": "life",
+   "archetype": "duplicate",
+   "expected_final_status": "HUMAN_REVIEW"
+  },
+  "APP-DEMO-01": {
+   "product_line": "auto",
+   "archetype": "clean_fast_track",
+   "expected_final_status": "SIMULATED_FAST_TRACK_PASS"
+  },
+  "APP-DEMO-02": {
+   "product_line": "homeowners",
+   "archetype": "clean_full",
+   "expected_final_status": "READY_FOR_UNDERWRITER"
+  },
+  "APP-DEMO-03": {
+   "product_line": "renters",
+   "archetype": "missing_document",
+   "expected_final_status": "AWAITING_EVIDENCE"
+  },
+  "APP-DEMO-04": {
+   "product_line": "auto",
+   "archetype": "contradiction",
+   "expected_final_status": "HUMAN_REVIEW"
+  }
+ }
+}

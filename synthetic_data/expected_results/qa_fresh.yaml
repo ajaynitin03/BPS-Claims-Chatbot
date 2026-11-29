@@ -1,0 +1,23 @@
+# SYNTHETIC DEMONSTRATION DATA. Everyday wording, written on 2026-11-29 BEFORE the search was changed for phase 3.
+# Do not tune the retriever against this file; use qa_gold.yaml for development.
+answerable:
+  - {question: "Someone broke into my flat and took my laptop. What paperwork do I send in?", expect_text: "property_inventory"}
+  - {question: "A pipe burst in my house. What should I do first?", expect_text: "mitigation"}
+  - {question: "My motorbike got hit and somebody was hurt. Do the police need to be involved?", expect_text: "police_report"}
+  - {question: "Who gets the money when a life policyholder passes away?", expect_text: "beneficiar"}
+  - {question: "Is damage from rising river water covered for a home?", expect_text: "flood"}
+  - {question: "The tenant wrecked the kitchen. What do I need to claim as the owner?", expect_text: "inspection_report"}
+  - {question: "How much will they pay for a hotel if my rented unit is unliveable?", expect_text: "20%"}
+  - {question: "What is the difference between a depreciated payout and a brand new replacement?", expect_text: "depreciation"}
+  - {question: "How old can a roof be for the quick approval route?", expect_text: "15 years"}
+  - {question: "My windscreen cracked. Which papers are usual?", expect_text: "glass"}
+  - {question: "How long do I have to send a missing paper?", expect_text: "14"}
+  - {question: "What happens to lost rent if the house cannot be lived in after a fire?", expect_text: "12 months"}
+out_of_domain:
+  - "Which restaurant is good for dinner tonight?"
+  - "How do I reset my phone password?"
+in_domain_unanswerable:
+  - "What is the premium for insuring a drone for aerial photography?"
+  - "Does travel insurance cover a cancelled cruise to Norway?"
+  - "What commission does an agent earn on a life policy?"
+  - "Can I insure my cryptocurrency wallet against hacking?"

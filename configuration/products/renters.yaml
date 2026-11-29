@@ -1,0 +1,53 @@
+# SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES.
+product_line: renters
+display_name: Renters HO-4 style (synthetic)
+synthetic: true
+version: "1.0.0"
+supported_states: [TX, VA, FL, CO, AZ, GA, NC]
+required_fields:
+  - applicant.first_name
+  - applicant.last_name
+  - applicant.date_of_birth
+  - applicant.email
+  - territory.state
+  - territory.postal_code
+  - exposure.rental_address
+  - coverage.personal_property_coverage
+  - coverage.liability_limit
+  - declarations.e_signature
+territory_fields: [territory.state, territory.postal_code]
+exposure_fields: [exposure.rental_address, exposure.unit_type]
+prior_insurance_fields: [prior_insurance.has_prior]
+loss_disclosure_fields: [loss_history.claims_5y]
+risk_fields: [risk.smoke_detectors, risk.deadbolts]
+required_documents: [identity_document, lease_agreement]
+identity_documents: [identity_document]
+ownership_documents: [lease_agreement]
+duplicate_asset_fact: exposure.rental_address
+identity_checks:
+  - {id: ID-RENT-01, label: "Applicant name vs identity document", app_fact: applicant.full_name, doc_type: identity_document, doc_field: full_name, compare: name}
+  - {id: ID-RENT-02, label: "Date of birth vs identity document", app_fact: applicant.date_of_birth, doc_type: identity_document, doc_field: date_of_birth, compare: date}
+ownership_checks:
+  - {id: OWN-RENT-01, label: "Tenant on lease vs applicant (insurable interest)", app_fact: applicant.full_name, doc_type: lease_agreement, doc_field: tenant_name, compare: name}
+cross_checks:
+  - {id: XC-RENT-01, label: "Rental address vs lease", app_fact: exposure.rental_address, doc_type: lease_agreement, doc_field: rental_address, compare: normalized}
+eligibility_checks: []
+exposure_checks: []
+coverage_checks:
+  - id: CV-RENT-01
+    description: "Liability limit below synthetic minimum of 100,000"
+    violation: {fact: coverage.liability_limit, op: lt, value: 100000}
+referral_triggers:
+  - id: RF-RENT-01
+    description: "Personal property coverage above 75,000 exceeds synthetic product maximum"
+    violation: {fact: coverage.personal_property_coverage, op: gt, value: 75000}
+form_fields:
+  - {path: exposure.rental_address, label: Rental address, type: text}
+  - {path: exposure.unit_type, label: Unit type, type: select, options: [apartment, condo, house, townhouse]}
+  - {path: coverage.personal_property_coverage, label: Personal property, type: number}
+  - {path: coverage.liability_limit, label: Liability limit, type: number}
+  - {path: coverage.ale_included, label: Additional living expense, type: boolean}
+  - {path: prior_insurance.has_prior, label: Prior insurance, type: boolean}
+  - {path: loss_history.claims_5y, label: Claims (5 yrs), type: number}
+  - {path: risk.smoke_detectors, label: Smoke detectors, type: boolean}
+  - {path: risk.deadbolts, label: Deadbolts, type: boolean}

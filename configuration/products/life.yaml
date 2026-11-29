@@ -1,0 +1,65 @@
+# SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES.
+# Life is deliberately different: evidence requirements scale with face amount. No health, age, sex or other
+# protected/proxy attributes are used as decision criteria in this synthetic configuration.
+product_line: life
+display_name: Individual Life — Term / Whole (synthetic)
+synthetic: true
+version: "1.0.0"
+supported_states: [TX, VA, FL, CO, AZ, GA, NC]
+required_fields:
+  - applicant.first_name
+  - applicant.last_name
+  - applicant.date_of_birth
+  - applicant.email
+  - territory.state
+  - exposure.plan_type
+  - exposure.face_amount
+  - coverage.beneficiaries
+  - declarations.e_signature
+territory_fields: [territory.state]
+exposure_fields: [exposure.plan_type, exposure.face_amount, exposure.replacing_existing_policy]
+prior_insurance_fields: [prior_insurance.existing_life_policies]
+loss_disclosure_fields: []
+risk_fields: [risk.questionnaire_completed, risk.occupation]
+required_documents: [identity_document, signed_application_form]
+conditional_documents:
+  - doc_type: attending_physician_statement
+    when: {fact: exposure.face_amount, op: gt, value: 1000000}
+identity_documents: [identity_document]
+ownership_documents: [signed_application_form]
+duplicate_asset_fact: null
+identity_checks:
+  - {id: ID-LIFE-01, label: "Applicant name vs identity document", app_fact: applicant.full_name, doc_type: identity_document, doc_field: full_name, compare: name}
+  - {id: ID-LIFE-02, label: "Date of birth vs identity document", app_fact: applicant.date_of_birth, doc_type: identity_document, doc_field: date_of_birth, compare: date}
+ownership_checks:
+  - {id: OWN-LIFE-01, label: "Signer on application form vs applicant", app_fact: applicant.full_name, doc_type: signed_application_form, doc_field: applicant_name, compare: name}
+cross_checks:
+  - {id: XC-LIFE-01, label: "Face amount vs signed application", app_fact: exposure.face_amount, doc_type: signed_application_form, doc_field: face_amount, compare: number}
+  - {id: XC-LIFE-02, label: "Plan type vs signed application", app_fact: exposure.plan_type, doc_type: signed_application_form, doc_field: plan_type, compare: normalized}
+eligibility_checks:
+  - id: EL-LIFE-01
+    description: "Plan type must be term or whole life"
+    violation: {all: [{fact: exposure.plan_type, op: not_empty}, {fact: exposure.plan_type, op: not_in, value: [term, whole]}]}
+exposure_checks:
+  - id: EX-LIFE-01
+    description: "Face amount must be positive"
+    violation: {fact: exposure.face_amount, op: lte, value: 0}
+coverage_checks:
+  - id: CV-LIFE-01
+    description: "Beneficiary shares do not total 100%"
+    violation: {all: [{fact: coverage.beneficiary_count, op: gt, value: 0}, {fact: coverage.beneficiary_share_total, op: ne, value: 100.0}]}
+  - id: CV-LIFE-02
+    description: "A beneficiary is missing a relationship (insurable interest)"
+    violation: {fact: coverage.beneficiaries_missing_relationship, op: not_empty}
+referral_triggers:
+  - id: RF-LIFE-01
+    description: "Face amount above 1,000,000 exceeds synthetic processor authority"
+    violation: {fact: exposure.face_amount, op: gt, value: 1000000}
+form_fields:
+  - {path: exposure.plan_type, label: Plan type, type: select, options: [term, whole]}
+  - {path: exposure.face_amount, label: Face amount, type: number}
+  - {path: exposure.term_years, label: Term (years), type: number}
+  - {path: exposure.replacing_existing_policy, label: Replacing existing policy, type: boolean}
+  - {path: prior_insurance.existing_life_policies, label: Existing life policies, type: number}
+  - {path: risk.questionnaire_completed, label: Questionnaire completed, type: boolean}
+  - {path: risk.occupation, label: Occupation, type: text}

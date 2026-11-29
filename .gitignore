@@ -1,0 +1,22 @@
+.env
+backend/.env
+backend/.venv/
+frontend/node_modules/
+frontend/dist/
+data/
+logs/
+__pycache__/
+*.pyc
+backups/
+
+# Windows and editor leftovers, local assistant settings, build leftovers
+.env.*
+!.env.example
+**/.venv/
+frontend/dist-new/
+.pytest_cache/
+*.tsbuildinfo
+Thumbs.db
+.DS_Store
+# personal editor settings
+.vscode/

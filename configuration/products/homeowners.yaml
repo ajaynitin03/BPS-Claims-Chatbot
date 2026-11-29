@@ -1,0 +1,69 @@
+# SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES.
+product_line: homeowners
+display_name: Homeowners HO-3 style (synthetic)
+synthetic: true
+version: "1.0.0"
+supported_states: [TX, VA, FL, CO, AZ, GA, NC]
+required_fields:
+  - applicant.first_name
+  - applicant.last_name
+  - applicant.date_of_birth
+  - applicant.email
+  - territory.state
+  - territory.postal_code
+  - exposure.property_address
+  - exposure.year_built
+  - exposure.construction_type
+  - exposure.roof_age_years
+  - coverage.dwelling_coverage
+  - coverage.personal_property_coverage
+  - coverage.liability_limit
+  - declarations.e_signature
+territory_fields: [territory.state, territory.postal_code]
+exposure_fields: [exposure.property_address, exposure.year_built, exposure.construction_type, exposure.square_feet, exposure.roof_age_years]
+prior_insurance_fields: [prior_insurance.has_prior]
+loss_disclosure_fields: [loss_history.claims_5y]
+risk_fields: [risk.protection_class, risk.smoke_detectors, risk.primary_residence]
+required_documents: [identity_document, property_deed_or_purchase_agreement, property_inspection_report]
+identity_documents: [identity_document]
+ownership_documents: [property_deed_or_purchase_agreement]
+duplicate_asset_fact: exposure.property_address
+identity_checks:
+  - {id: ID-HOME-01, label: "Applicant name vs identity document", app_fact: applicant.full_name, doc_type: identity_document, doc_field: full_name, compare: name}
+  - {id: ID-HOME-02, label: "Date of birth vs identity document", app_fact: applicant.date_of_birth, doc_type: identity_document, doc_field: date_of_birth, compare: date}
+ownership_checks:
+  - {id: OWN-HOME-01, label: "Deed owner vs applicant", app_fact: applicant.full_name, doc_type: property_deed_or_purchase_agreement, doc_field: owner_name, compare: name}
+cross_checks:
+  - {id: XC-HOME-01, label: "Property address vs deed", app_fact: exposure.property_address, doc_type: property_deed_or_purchase_agreement, doc_field: property_address, compare: normalized}
+  - {id: XC-HOME-02, label: "Roof age vs inspection report", app_fact: exposure.roof_age_years, doc_type: property_inspection_report, doc_field: roof_age_years, compare: number}
+  - {id: XC-HOME-03, label: "Year built vs inspection report", app_fact: exposure.year_built, doc_type: property_inspection_report, doc_field: year_built, compare: number}
+eligibility_checks: []
+exposure_checks:
+  - id: EX-HOME-01
+    description: "Year built is implausible (before 1800 or in the future)"
+    violation: {any: [{fact: exposure.year_built, op: lt, value: 1800}, {fact: exposure.year_built, op: gt, value: 2026}]}
+coverage_checks:
+  - id: CV-HOME-01
+    description: "Personal property coverage exceeds dwelling coverage"
+    violation: {fact: coverage.personal_property_coverage, op: gt, value_fact: coverage.dwelling_coverage}
+referral_triggers:
+  - id: RF-HOME-01
+    description: "Dwelling coverage above 1,000,000 exceeds synthetic processor authority"
+    violation: {fact: coverage.dwelling_coverage, op: gt, value: 1000000}
+  - id: RF-HOME-02
+    description: "Roof age above 25 years"
+    violation: {fact: exposure.roof_age_years, op: gt, value: 25}
+form_fields:
+  - {path: exposure.property_address, label: Property address, type: text}
+  - {path: exposure.year_built, label: Year built, type: number}
+  - {path: exposure.construction_type, label: Construction, type: select, options: [frame, masonry, masonry_veneer]}
+  - {path: exposure.square_feet, label: Square feet, type: number}
+  - {path: exposure.roof_age_years, label: Roof age (years), type: number}
+  - {path: coverage.dwelling_coverage, label: Dwelling coverage, type: number}
+  - {path: coverage.personal_property_coverage, label: Personal property, type: number}
+  - {path: coverage.liability_limit, label: Liability limit, type: number}
+  - {path: prior_insurance.has_prior, label: Prior insurance, type: boolean}
+  - {path: loss_history.claims_5y, label: Claims (5 yrs), type: number}
+  - {path: risk.protection_class, label: Protection class, type: number}
+  - {path: risk.smoke_detectors, label: Smoke detectors, type: boolean}
+  - {path: risk.primary_residence, label: Primary residence, type: boolean}

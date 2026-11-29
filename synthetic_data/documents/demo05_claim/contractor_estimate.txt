@@ -1,0 +1,10 @@
+> SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES.
+
+Document Type: Contractor Estimate
+Claim Number: CLM-DEMO-05
+Prepared For: Harper Demoreau
+Vendor: Synthetic Repair Works (fictional)
+Estimated Amount: 6450
+Estimate Date: 2026-11-05
+
+Scope: labour and materials to restore the damaged items to pre-loss condition.

@@ -1,0 +1,414 @@
+# =====================================================================================================
+# SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES.
+# Illustrative 16-scenario underwriting file-preparation workflow. Replace this file with approved business
+# configuration; no application code changes are required. Validated at load time (see config_schema.py).
+#
+# Semantics:
+#  * Scenarios run from `start`. Ordered `rules` are tried; first match wins, else `default`.
+#  * Transitions per outcome: {next: Sxx} (forward jump), {terminal: true, final_status: X}, or omitted
+#    (= next scenario in catalogue order). Soft outcomes continue so ALL issues are collected in one pass.
+#  * After a terminal transition, remaining scenarios are recorded SKIPPED_EARLY_TERMINATION.
+#    Scenarios jumped over are recorded NOT_REACHED.
+#  * Later scenarios can read run facts: run.count.<OUTCOME>, run.referred_scenarios, run.pending_scenarios.
+#  * FAIL never auto-declines: it routes to human decline review.
+# =====================================================================================================
+workflow:
+  id: ussa_uw_demo
+  name: Synthetic Underwriting File Workflow
+  version: "1.1.0"
+  effective_date: 2026-11-27
+  synthetic: true
+  designation: "SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES."
+  start: S01
+  max_steps: 40
+  final_status_rules:
+    - when: {fact: run.count.FAIL, op: gt, value: 0}
+      status: HUMAN_DECLINE_REVIEW
+      reason: "Adverse finding in {run.failed_scenarios}. A human underwriter must review; the system never declines."
+    - when: {fact: run.count.REFER, op: gt, value: 0}
+      status: HUMAN_REVIEW
+      reason: "Referred for human review by {run.referred_scenarios}."
+    - when: {fact: run.count.PENDING_EVIDENCE, op: gt, value: 0}
+      status: AWAITING_EVIDENCE
+      reason: "Evidence outstanding from {run.pending_scenarios}. Missing evidence is not an adverse finding."
+  default_final_status: READY_FOR_UNDERWRITER
+
+# Shared integrity block consumed by the fast-track gate (YAML anchor; expanded at load time).
+_clean_file: &clean_file
+  - {fact: derived.missing_required_fields, op: empty}
+  - {fact: derived.missing_territory_fields, op: empty}
+  - {fact: derived.missing_exposure_fields, op: empty}
+  - {fact: derived.missing_prior_insurance_fields, op: empty}
+  - {fact: derived.missing_risk_fields, op: empty}
+  - {fact: derived.missing_documents, op: empty}
+  - {fact: derived.illegible_documents, op: empty}
+  - {fact: derived.expired_documents, op: empty}
+  - {fact: derived.unsigned_documents, op: empty}
+  - {fact: derived.identity_mismatches, op: empty}
+  - {fact: derived.ownership_mismatches, op: empty}
+  - {fact: derived.contradictions, op: empty}
+  - {fact: derived.all_duplicates, op: empty}
+  - {fact: derived.coverage_violations, op: empty}
+  - {fact: derived.eligibility_violations, op: empty}
+  - {fact: derived.exposure_issues, op: empty}
+  - {fact: derived.referral_triggers, op: empty}
+  - {fact: derived.missing_loss_disclosure_fields, op: empty}
+  - {fact: derived.territory_supported, op: is_true}
+
+scenarios:
+  - id: S01
+    sequence: 1
+    name: Fast-track eligibility gate
+    purpose: Straight-through simulated pass for clean, low-complexity files. Not meeting it is NOT adverse.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    counts_in_run: false
+    evidence_documents: required
+    required_inputs: [application.product_line]
+    rules:
+      - rule_id: UW-S01-AUTO
+        rule_version: "1.0.0"
+        products: [auto]
+        outcome: PASS
+        reason: "Clean file; vehicle value {exposure.vehicle_value} <= 60,000; {prior_insurance.continuous_months} months continuous cover; 0 at-fault claims; personal use."
+        when:
+          all:
+            - all: *clean_file
+            - {fact: exposure.vehicle_value, op: lte, value: 60000}
+            - {fact: prior_insurance.continuous_months, op: gte, value: 12}
+            - {fact: loss_history.at_fault_claims_3y, op: eq, value: 0}
+            - {fact: exposure.use, op: eq, value: personal}
+      - rule_id: UW-S01-HOME
+        rule_version: "1.0.0"
+        products: [homeowners]
+        outcome: PASS
+        reason: "Clean file; dwelling {coverage.dwelling_coverage} <= 750,000; roof {exposure.roof_age_years} yrs <= 15; 0 claims in 5 years."
+        when:
+          all:
+            - all: *clean_file
+            - {fact: coverage.dwelling_coverage, op: lte, value: 750000}
+            - {fact: exposure.roof_age_years, op: lte, value: 15}
+            - {fact: loss_history.claims_5y, op: eq, value: 0}
+      - rule_id: UW-S01-RENT
+        rule_version: "1.0.0"
+        products: [renters]
+        outcome: PASS
+        reason: "Clean file; personal property {coverage.personal_property_coverage} <= 40,000; 0 claims in 5 years."
+        when:
+          all:
+            - all: *clean_file
+            - {fact: coverage.personal_property_coverage, op: lte, value: 40000}
+            - {fact: loss_history.claims_5y, op: eq, value: 0}
+      - rule_id: UW-S01-LAND
+        rule_version: "1.0.0"
+        products: [landlord]
+        outcome: PASS
+        reason: "Clean file; {exposure.units} unit(s) <= 2; dwelling {coverage.dwelling_coverage} <= 600,000; 0 claims in 5 years."
+        when:
+          all:
+            - all: *clean_file
+            - {fact: exposure.units, op: lte, value: 2}
+            - {fact: coverage.dwelling_coverage, op: lte, value: 600000}
+            - {fact: loss_history.claims_5y, op: eq, value: 0}
+      - rule_id: UW-S01-LIFE
+        rule_version: "1.0.0"
+        products: [life]
+        outcome: PASS
+        reason: "Clean file; term plan; face amount {exposure.face_amount} <= 250,000; not a replacement."
+        when:
+          all:
+            - all: *clean_file
+            - {fact: exposure.plan_type, op: eq, value: term}
+            - {fact: exposure.face_amount, op: lte, value: 250000}
+            - {fact: exposure.replacing_existing_policy, op: is_false}
+    default:
+      rule_id: UW-S01-DEFAULT
+      rule_version: "1.0.0"
+      outcome: FAIL
+      reason: "Fast-track conditions not met (non-adverse gate). Continue full evaluation."
+    transitions:
+      PASS: {terminal: true, final_status: SIMULATED_FAST_TRACK_PASS, reason: "Scenario 1 fast-track gate satisfied."}
+      FAIL: {next: S02}
+
+  - id: S02
+    sequence: 2
+    name: Application completeness
+    purpose: Identify missing applicant / application information.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    required_inputs: [derived.missing_required_fields]
+    rules:
+      - rule_id: UW-S02-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.missing_required_fields, op: not_empty}
+        outcome: PENDING_EVIDENCE
+        reason: "Required application fields missing: {derived.missing_required_fields}."
+        missing_from: [derived.missing_required_fields]
+    default: {rule_id: UW-S02-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "All required application fields present."}
+
+  - id: S03
+    sequence: 3
+    name: Applicant identity consistency
+    purpose: Compare identity fields with the submitted identity document.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    evidence_documents: [drivers_license, identity_document]
+    required_inputs: [applicant.full_name, applicant.date_of_birth, derived.identity_document_present]
+    rules:
+      - rule_id: UW-S03-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.identity_document_present, op: is_false}
+        outcome: PENDING_EVIDENCE
+        reason: "No identity document on file; identity cannot be verified yet (insufficient evidence, not adverse)."
+        missing_from: [derived.missing_identity_documents]
+      - rule_id: UW-S03-R2
+        rule_version: "1.0.0"
+        when: {fact: derived.identity_mismatches, op: not_empty}
+        outcome: REFER
+        reason: "Identity fields disagree with the identity document: {derived.identity_mismatches}."
+        findings_from: [derived.identity_mismatches]
+    default: {rule_id: UW-S03-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Identity fields consistent with identity document."}
+
+  - id: S04
+    sequence: 4
+    name: Product eligibility and selection
+    purpose: Validate the product-line selection against synthetic eligibility rules.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    required_inputs: [application.product_line, derived.eligibility_violations]
+    human_review_on: [REFER, FAIL]
+    rules:
+      - rule_id: UW-S04-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.eligibility_violations, op: not_empty}
+        outcome: FAIL
+        reason: "Not eligible for the selected synthetic product: {derived.eligibility_violations}. Routed to human decline review."
+        findings_from: [derived.eligibility_violations]
+    default: {rule_id: UW-S04-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Selected product is eligible."}
+    transitions:
+      FAIL: {next: S15}
+
+  - id: S05
+    sequence: 5
+    name: Territory and jurisdiction information
+    purpose: Check that location information is present and within the synthetic operating territory.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    required_inputs: [territory.state, derived.territory_supported]
+    rules:
+      - rule_id: UW-S05-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.missing_territory_fields, op: not_empty}
+        outcome: PENDING_EVIDENCE
+        reason: "Location information missing: {derived.missing_territory_fields}."
+        missing_from: [derived.missing_territory_fields]
+      - rule_id: UW-S05-R2
+        rule_version: "1.0.0"
+        when: {fact: derived.territory_supported, op: is_false}
+        outcome: REFER
+        reason: "State {territory.state} is outside the synthetic operating territory; jurisdiction review required."
+    default: {rule_id: UW-S05-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Territory {territory.state} supported."}
+
+  - id: S06
+    sequence: 6
+    name: Insured asset or exposure information
+    purpose: Validate vehicle, property, rental unit, or life-plan exposure information.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    required_inputs: [derived.missing_exposure_fields, derived.exposure_issues]
+    rules:
+      - rule_id: UW-S06-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.missing_exposure_fields, op: not_empty}
+        outcome: PENDING_EVIDENCE
+        reason: "Exposure information missing: {derived.missing_exposure_fields}."
+        missing_from: [derived.missing_exposure_fields]
+      - rule_id: UW-S06-R2
+        rule_version: "1.0.0"
+        when: {fact: derived.exposure_issues, op: not_empty}
+        outcome: REFER
+        reason: "Exposure information needs review: {derived.exposure_issues}."
+        findings_from: [derived.exposure_issues]
+    default: {rule_id: UW-S06-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Exposure information complete and plausible."}
+
+  - id: S07
+    sequence: 7
+    name: Ownership and insurable-interest evidence
+    purpose: Check availability and consistency of ownership / insurable-interest evidence.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    evidence_documents: [vehicle_registration, property_deed_or_purchase_agreement, lease_agreement, signed_application_form]
+    required_inputs: [derived.ownership_document_present, derived.ownership_mismatches]
+    rules:
+      - rule_id: UW-S07-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.ownership_document_present, op: is_false}
+        outcome: PENDING_EVIDENCE
+        reason: "Ownership / insurable-interest evidence not yet supplied."
+        missing_from: [derived.missing_ownership_documents]
+      - rule_id: UW-S07-R2
+        rule_version: "1.0.0"
+        when: {fact: derived.ownership_mismatches, op: not_empty}
+        outcome: REFER
+        reason: "Ownership evidence inconsistent: {derived.ownership_mismatches}."
+        findings_from: [derived.ownership_mismatches]
+    default: {rule_id: UW-S07-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Ownership / insurable interest evidenced."}
+
+  - id: S08
+    sequence: 8
+    name: Coverage selection consistency
+    purpose: Identify inconsistent or incomplete coverage selections.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    required_inputs: [derived.coverage_violations]
+    rules:
+      - rule_id: UW-S08-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.coverage_violations, op: not_empty}
+        outcome: PENDING_EVIDENCE
+        reason: "Coverage selection needs clarification from applicant/agent: {derived.coverage_violations}."
+        missing_from: [derived.coverage_violations]
+    default: {rule_id: UW-S08-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Coverage selections consistent."}
+
+  - id: S09
+    sequence: 9
+    name: Prior insurance disclosure
+    purpose: Review completeness of previous-insurance information.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    required_inputs: [derived.missing_prior_insurance_fields]
+    rules:
+      - rule_id: UW-S09-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.missing_prior_insurance_fields, op: not_empty}
+        outcome: PENDING_EVIDENCE
+        reason: "Prior-insurance disclosure incomplete: {derived.missing_prior_insurance_fields}."
+        missing_from: [derived.missing_prior_insurance_fields]
+    default: {rule_id: UW-S09-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Prior-insurance disclosure complete."}
+
+  - id: S10
+    sequence: 10
+    name: Prior loss and claims disclosure
+    purpose: Review completeness of disclosed loss information (property and casualty lines only).
+    applies_to: [auto, homeowners, renters, landlord]
+    required_inputs: [derived.missing_loss_disclosure_fields]
+    rules:
+      - rule_id: UW-S10-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.missing_loss_disclosure_fields, op: not_empty}
+        outcome: PENDING_EVIDENCE
+        reason: "Loss-history disclosure incomplete: {derived.missing_loss_disclosure_fields}."
+        missing_from: [derived.missing_loss_disclosure_fields]
+    default: {rule_id: UW-S10-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Loss-history disclosure complete."}
+
+  - id: S11
+    sequence: 11
+    name: Risk information completeness
+    purpose: Identify missing risk-related fields.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    required_inputs: [derived.missing_risk_fields]
+    rules:
+      - rule_id: UW-S11-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.missing_risk_fields, op: not_empty}
+        outcome: PENDING_EVIDENCE
+        reason: "Risk information missing: {derived.missing_risk_fields}."
+        missing_from: [derived.missing_risk_fields]
+    default: {rule_id: UW-S11-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Risk information complete."}
+
+  - id: S12
+    sequence: 12
+    name: Supporting document validation
+    purpose: Check required documents are present, legible, in date and signed.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    evidence_documents: required
+    required_inputs: [derived.required_documents, derived.missing_documents, derived.illegible_documents, derived.expired_documents, derived.unsigned_documents, derived.min_extraction_confidence]
+    rules:
+      - rule_id: UW-S12-R2
+        rule_version: "1.1.0"
+        when: {all: [{fact: derived.missing_documents, op: empty}, {fact: derived.illegible_documents, op: empty}, {any: [{fact: derived.expired_documents, op: not_empty}, {fact: derived.unsigned_documents, op: not_empty}]}]}
+        outcome: PENDING_EVIDENCE
+        reason: "Documents need replacing - expired: {derived.expired_documents}; unsigned: {derived.unsigned_documents}."
+        missing_from: [derived.expired_documents, derived.unsigned_documents]
+      - rule_id: UW-S12-R1
+        rule_version: "1.0.0"
+        when: {any: [{fact: derived.missing_documents, op: not_empty}, {fact: derived.illegible_documents, op: not_empty}]}
+        outcome: PENDING_EVIDENCE
+        reason: "Documents outstanding: {derived.missing_documents}; illegible: {derived.illegible_documents}."
+        missing_from: [derived.missing_documents, derived.illegible_documents]
+    default: {rule_id: UW-S12-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "All required documents present, legible, in date and signed."}
+
+  - id: S13
+    sequence: 13
+    name: Duplicate application detection
+    purpose: Find exact and potential duplicate applications.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    required_inputs: [derived.exact_duplicates, derived.potential_duplicates]
+    rules:
+      - rule_id: UW-S13-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.exact_duplicates, op: not_empty}
+        outcome: REFER
+        reason: "Exact duplicate application(s) found: {derived.exact_duplicates}. Merge/withdraw decision required."
+        findings_from: [derived.exact_duplicates]
+      - rule_id: UW-S13-R2
+        rule_version: "1.0.0"
+        when: {fact: derived.potential_duplicates, op: not_empty}
+        outcome: REFER
+        reason: "Potential duplicate application(s): {derived.potential_duplicates}."
+        findings_from: [derived.potential_duplicates]
+    default: {rule_id: UW-S13-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "No duplicates detected."}
+
+  - id: S14
+    sequence: 14
+    name: Cross-field contradiction detection
+    purpose: Identify conflicting information between the application and submitted documents.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    evidence_documents: required
+    required_inputs: [derived.contradictions]
+    rules:
+      - rule_id: UW-S14-R1
+        rule_version: "1.0.0"
+        when: {fact: derived.contradictions, op: not_empty}
+        outcome: REFER
+        reason: "Contradictions between application and documents: {derived.contradictions}."
+        findings_from: [derived.contradictions]
+    default: {rule_id: UW-S14-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "No contradictions detected."}
+
+  - id: S15
+    sequence: 15
+    name: Referral and authority routing
+    purpose: Aggregate referral triggers and earlier referrals / adverse findings into a routing decision.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    human_review_on: [REFER]
+    required_inputs: [derived.referral_triggers, run.count, run.referred_scenarios, run.failed_scenarios]
+    rules:
+      - rule_id: UW-S15-R1
+        rule_version: "1.0.0"
+        when: {fact: run.count.FAIL, op: gt, value: 0}
+        outcome: REFER
+        reason: "Adverse finding in {run.failed_scenarios}: route to human decline review (system does not decline)."
+      - rule_id: UW-S15-R2
+        rule_version: "1.0.0"
+        when: {fact: derived.referral_triggers, op: not_empty}
+        outcome: REFER
+        reason: "Authority referral triggers: {derived.referral_triggers}."
+        findings_from: [derived.referral_triggers]
+      - rule_id: UW-S15-R3
+        rule_version: "1.0.0"
+        when: {fact: run.count.REFER, op: gt, value: 0}
+        outcome: REFER
+        reason: "Earlier scenarios referred the file: {run.referred_scenarios}."
+    default: {rule_id: UW-S15-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "Within synthetic processor authority; no referral required."}
+
+  - id: S16
+    sequence: 16
+    name: Final underwriting file readiness
+    purpose: Summarise the file state and prepare the simulated underwriter recommendation.
+    applies_to: [auto, homeowners, renters, landlord, life]
+    evidence_documents: required
+    required_inputs: [run.count, run.pending_scenarios, run.referred_scenarios]
+    rules:
+      - rule_id: UW-S16-R1
+        rule_version: "1.0.0"
+        when: {fact: run.count.PENDING_EVIDENCE, op: gt, value: 0}
+        outcome: PENDING_EVIDENCE
+        reason: "File not ready: evidence outstanding from {run.pending_scenarios}."
+        missing_from: [derived.missing_evidence_summary]
+      - rule_id: UW-S16-R2
+        rule_version: "1.0.0"
+        when: {fact: run.count.REFER, op: gt, value: 0}
+        outcome: REFER
+        reason: "File assembled for human review; referrals from {run.referred_scenarios}."
+    default: {rule_id: UW-S16-DEFAULT, rule_version: "1.0.0", outcome: PASS, reason: "File complete and consistent: ready for underwriter (simulated recommendation)."}
