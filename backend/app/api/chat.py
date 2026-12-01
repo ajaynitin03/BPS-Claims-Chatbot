@@ -11,22 +11,31 @@ import uuid
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api import serializers as ser
-from app.api.deps import ai_rate_limit, current_user
+from app.api.deps import ai_rate_limit, current_user, require_role
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models import ChatAttachment, ChatMessage, Conversation, User, utcnow
 from app.schemas.api import ChatCreate, ChatFeedback, ChatSend, ChatUpdate
 from app.services.ai import safety
 from app.services.ai.service import get_ai_service
-from app.services.chat import engine
+from app.services.chat import engine, gaps
 from app.services.documents.ocr import ocr_image
 from app.services.documents.scan import MalwareDetected, ScanUnavailable, scan_bytes
 from app.services.documents.upload import read_upload, safe_filename, validate_upload
 from app.services.simulator import service as sim_service
+
+
+
+class GapHandled(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key: str = Field(min_length=1, max_length=200)
+    handled: bool = True
+
 
 router = APIRouter(prefix="/api/chat", dependencies=[Depends(current_user)])
 
@@ -140,6 +149,21 @@ def status(db: Session = Depends(get_db), user: User = Depends(current_user)):
     t = sim_service.active_test(db, user.username)
     return {"locked": t is not None, "message": LOCKED_MESSAGE if t else "",
             "test": {"ref": t.ref, "scenario_id": t.scenario_id, "kc_id": t.kc_id} if t else None}
+
+
+@router.get("/gaps")
+def question_gaps(handled: bool = False, db: Session = Depends(get_db), _: User = Depends(require_role("supervisor"))):
+    """Questions the assistant could not answer from the KCs, most asked first. Tells a supervisor which KC is missing."""
+    return {"gaps": gaps.summarize(db, include_handled=handled)}
+
+
+@router.post("/gaps/handled")
+def mark_gap(body: GapHandled, db: Session = Depends(get_db), _: User = Depends(require_role("supervisor"))):
+    changed = gaps.set_handled(db, body.key, body.handled)
+    if not changed:
+        raise HTTPException(404, "Question not found")
+    db.commit()
+    return {"updated": changed}
 
 
 @router.get("/starters")

@@ -1,6 +1,7 @@
 """Database side of the simulator: starting, recording and finishing an attempt."""
 from __future__ import annotations
 
+import secrets
 import uuid
 from datetime import timedelta
 
@@ -26,12 +27,24 @@ def scenario_or_404(scenario_id: str) -> config.Scenario:
     return sc
 
 
-def start(db: Session, user: User, scenario_id: str, mode: str) -> SimSession:
+def scenario_of(row: SimSession) -> config.Scenario:
+    """The case this attempt is running: the scenario, with the names and numbers drawn for this attempt."""
+    sc = config.scenario_for(row.scenario_id, row.seed)
+    if sc is None:
+        raise HTTPException(404, "Unknown scenario")
+    return sc
+
+
+def start(db: Session, user: User, scenario_id: str, mode: str, seed: int | None = None) -> SimSession:
+    """seed=None draws new data for the attempt. seed=0 is the standard data written in the answer key."""
     if mode not in MODES:
         raise HTTPException(422, f"mode must be one of {', '.join(MODES)}")
     sc = scenario_or_404(scenario_id)
+    kc = kclib.get(sc.kc_id)
     row = SimSession(ref=uuid.uuid4().hex[:16], username=user.username, display_name=user.display_name,
-                     scenario_id=sc.id, kc_id=sc.kc_id, mode=mode)
+                     scenario_id=sc.id, kc_id=sc.kc_id, mode=mode,
+                     seed=secrets.randbelow(2_000_000_000) + 1 if seed is None else seed,
+                     kc_version=kc.version if kc else "")
     db.add(row)
     db.flush()
     audit(db, actor=user.username, role=user.role, action="SIM_STARTED", entity_type="sim_session",
@@ -68,7 +81,7 @@ def _progress(scenario: config.Scenario, state: engine.State) -> dict:
 
 
 def public_view(row: SimSession) -> dict:
-    sc = scenario_or_404(row.scenario_id)
+    sc = scenario_of(row)
     kc = kclib.get(sc.kc_id)
     state = _state(row, sc)
     view = {"ref": row.ref, "mode": row.mode, "status": row.status, "scenario": sc.card(), "public": sc.public,
@@ -84,7 +97,7 @@ def public_view(row: SimSession) -> dict:
 def record(db: Session, row: SimSession, action: str, value: dict | None) -> dict:
     if row.status != "active":
         raise HTTPException(409, "This attempt is already finished.")
-    sc = scenario_or_404(row.scenario_id)
+    sc = scenario_of(row)
     kc = kclib.get(sc.kc_id)
     state = _state(row, sc)
     out = engine.apply_action(sc, state, action, value)
@@ -130,7 +143,7 @@ def _feedback(mode: str, out: engine.Outcome, kc) -> dict | None:  # noqa: ANN00
 
 
 def finish(db: Session, row: SimSession) -> dict:
-    sc = scenario_or_404(row.scenario_id)
+    sc = scenario_of(row)
     kc = kclib.get(sc.kc_id)
     state = _state(row, sc)
     result = engine.grade(sc, state, kc)
@@ -140,6 +153,9 @@ def finish(db: Session, row: SimSession) -> dict:
     result["mode"] = row.mode
     result["scenario"] = sc.card()
     result["assumptions"] = list(sc.assumptions)
+    result["kc_version"] = row.kc_version
+    result["target_minutes"] = sc.target_minutes
+    result["seed_retry"] = True  # the same case can be tried again from the result page
     row.status, row.finished_at = "finished", now
     row.score, row.passed, row.result = result["score"], result["passed"], result
     audit(db, actor=row.username, role="trainee", action="SIM_FINISHED", entity_type="sim_session",

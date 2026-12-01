@@ -95,3 +95,40 @@ def test_off_topic_questions_find_nothing(client, question):
 
     with SessionLocal() as db:
         assert not FTSRetriever(get_settings().index_path).search(db, question, doc_types=["kc"], gate="strict")
+
+
+# ---- questions the KCs cannot answer, and the answer check ------------------------------------------------
+
+def test_uncovered_questions_are_kept_for_supervisors_and_counted_once(client):
+    h = headers("trainee.demo")
+    for who in ("trainee.demo", "trainee.demo"):
+        chat = new_chat(client, headers(who))
+        ask(client, headers(who), chat, "How do I cancel a VPP policy and refund the member?")
+    chat = new_chat(client, h)
+    ask(client, h, chat, "hello")  # a greeting is not a gap
+    ask(client, h, chat, "What do I do in step 14?")  # answered from the KC
+    sup = headers("supervisor.demo")
+    everything = client.get("/api/chat/gaps", headers=sup).json()["gaps"]
+    gaps = [g for g in everything if "refund" in g["question"]]
+    assert len(gaps) == 1 and gaps[0]["asked"] >= 2
+    assert not any(g["question"].lower().startswith(("hello", "what do i do in step")) for g in everything)
+    assert client.get("/api/chat/gaps", headers=h).status_code == 403  # trainees cannot read the list
+    assert client.post("/api/chat/gaps/handled", json={"key": gaps[0]["key"]}, headers=sup).json()["updated"] >= 2
+    assert not any("refund" in g["question"] for g in client.get("/api/chat/gaps", headers=sup).json()["gaps"])
+    assert any("refund" in g["question"] for g in client.get("/api/chat/gaps?handled=true", headers=sup).json()["gaps"])
+    assert client.post("/api/chat/gaps/handled", json={"key": "nothing"}, headers=sup).status_code == 404
+
+
+def test_answer_check_flags_steps_the_assistant_was_not_shown():
+    from app.services.chat.gaps import unsupported_steps
+    shown = [{"n": 1, "kind": "kc", "step": 14, "text": "Step 14: Click Reach Us Out. Continue to Step 15."}]
+    assert unsupported_steps("Per Step 14 [1], send the letter, then go to Step 15.", shown, "what is step 14?") == []
+    assert unsupported_steps("Do step 9 first, then Step 14 [1].", shown, "letter?") == [9]
+    assert unsupported_steps("Steps 14 and 20 apply.", shown, "letter?") == [20]
+    assert unsupported_steps("Run `step 99` in code", shown, "x") == []  # code is ignored
+    assert unsupported_steps("As you asked about step 3, see step 3.", [], "tell me step 3") == []
+
+
+def test_similar_wordings_of_one_question_count_as_one():
+    from app.services.chat.gaps import normalize
+    assert normalize("How do I cancel a VPP policy?") == normalize("how to cancel the VPP policy")

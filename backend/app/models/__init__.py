@@ -199,6 +199,8 @@ class SimSession(Base):
     score: Mapped[int | None] = mapped_column(Integer, nullable=True)
     passed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    seed: Mapped[int] = mapped_column(Integer, default=0)  # makes the attempt's names and numbers repeatable
+    kc_version: Mapped[str] = mapped_column(String(16), default="")
     events: Mapped[list[SimEvent]] = relationship(back_populates="session", cascade="all, delete-orphan",
                                                   order_by="SimEvent.seq")
 
@@ -217,3 +219,27 @@ class SimEvent(Base):
     credit: Mapped[float | None] = mapped_column(Float, nullable=True)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     session: Mapped[SimSession] = relationship(back_populates="events")
+
+
+class SimAssignment(Base):
+    """A supervisor asks a trainee to complete a scenario, optionally by a date."""
+    __tablename__ = "sim_assignments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), index=True)
+    scenario_id: Mapped[str] = mapped_column(String(48))
+    mode: Mapped[str] = mapped_column(String(12), default="test")
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    assigned_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class KCGap(Base):
+    """A question the assistant could not answer from the KCs. Shows supervisors which KCs are missing."""
+    __tablename__ = "kc_gaps"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question: Mapped[str] = mapped_column(Text)
+    normalized: Mapped[str] = mapped_column(String(200), index=True)
+    username: Mapped[str] = mapped_column(String(64))
+    conversation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    handled: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -22,6 +22,7 @@ from app.services.ai.gemini import ProviderError, estimate_tokens
 from app.services.ai.keys import AllCredentialsUnavailable
 from app.services.ai.service import LOCAL_MODEL, AIService, get_ai_service
 from app.services.audit import audit
+from app.services.chat import gaps
 from app.services.chat.context import Context, build_context, render_sources
 
 log = logging.getLogger("copilot")
@@ -218,7 +219,20 @@ def _run(db: Session, message_id: int, emit: Emit, cancel: threading.Event) -> N
     elif notice:
         notice = f"{notice} The answer above may be incomplete."
 
+    if provider == "gemini" and status == "complete":
+        wrong = gaps.unsupported_steps(text, ctx.sources, message.content, " ".join(m.content or "" for m in history[-4:]))
+        if wrong:  # the model named a step it was never shown, so show the KC itself instead
+            log.warning("answer check: reply named step(s) %s that were not in the sources", wrong)
+            text = local_reply(ctx, message.content)
+            provider, model = "local", None
+            notice = ("The AI's answer named a KC step it had not been given, so this shows the KC text itself. "
+                      "Check it against the article.")
+            emit("reset", {})
+            emit("delta", {"text": text})
     text, cited = clean_citations(tidy(text, message.content), ctx.sources)
+    if not stopped_empty and gaps.is_gap(message.content, [s for s in ctx.sources if s["kind"] == "kc"],
+                                         any(s["kind"] == "attachment" for s in ctx.sources), text):
+        gaps.log_gap(db, message.content, conversation.owner, conversation.id)
     reply.content = text
     reply.status = status
     reply.sources = [{**s, "cited": s["n"] in cited} for s in ctx.sources]

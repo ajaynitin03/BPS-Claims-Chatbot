@@ -16,6 +16,7 @@ import yaml
 
 from app.core.config import get_settings
 from app.services.kc import library as kclib
+from app.services.simulator import variants
 
 _TEMPLATE = re.compile(r"\{\{\s*([A-Za-z0-9_.]+)\s*\}\}")
 
@@ -50,10 +51,11 @@ class Scenario:
     effects: dict
     scoring: dict
     assumptions: tuple[str, ...]
+    target_minutes: int = 0
 
     def card(self) -> dict:
         return {"id": self.id, "title": self.title, "difficulty": self.difficulty, "description": self.description,
-                "process": self.process, "kc_id": self.kc_id}
+                "process": self.process, "kc_id": self.kc_id, "target_minutes": self.target_minutes}
 
 
 def deep_merge(base: dict, extra: dict) -> dict:
@@ -86,35 +88,37 @@ def resolve(value, root: dict):  # noqa: ANN001, ANN201
     return value
 
 
-def build(raw: dict) -> dict[str, Scenario]:
+def build_one(raw: dict, sc: dict, seed: int = 0) -> Scenario:
+    """One scenario from the answer key. Seed 0 keeps the data as written; any other seed gives this attempt its own."""
     segments = raw["segments"]
     scoring = raw.get("scoring", {})
-    out: dict[str, Scenario] = {}
-    for sc in raw["scenarios"]:
-        data = deep_merge(raw["base"], sc.get("overrides") or {})
-        public, hidden = data.get("public", {}), data.get("hidden", {})
-        root = {"public": public, "hidden": hidden}
-        items: list[Item] = []
-        for seg_name in sc["path"]:
-            if seg_name not in segments:
-                raise SimConfigError(f"scenario {sc['id']}: unknown segment {seg_name!r}")
-            for it in segments[seg_name]:
-                items.append(Item(
-                    id=it["id"], action=it["action"], label=it["label"], kc=tuple(it.get("kc", [])),
-                    weight=float(it["weight"]), critical=bool(it.get("critical", False)),
-                    ends_session=bool(it.get("ends_session", False)), expect=resolve(it.get("expect") or {}, root)))
-        ids = [i.id for i in items]
-        actions = [i.action for i in items]
-        if len(set(ids)) != len(ids) or len(set(actions)) != len(actions):
-            raise SimConfigError(f"scenario {sc['id']}: item ids and actions must each be unique")
-        if not items[-1].ends_session:
-            raise SimConfigError(f"scenario {sc['id']}: the last item must end the session")
-        out[sc["id"]] = Scenario(
-            id=sc["id"], process=raw["process"], kc_id=raw["kc_id"], title=sc["title"],
-            difficulty=sc.get("difficulty", "Basic"), description=sc.get("description", ""), items=tuple(items),
-            public=public, hidden=hidden, effects=resolve(sc.get("effects") or {}, root), scoring=scoring,
-            assumptions=tuple(raw.get("assumptions", [])))
-    return out
+    data = variants.apply(deep_merge(raw["base"], sc.get("overrides") or {}), seed)
+    public, hidden = data.get("public", {}), data.get("hidden", {})
+    root = {"public": public, "hidden": hidden}
+    items: list[Item] = []
+    for seg_name in sc["path"]:
+        if seg_name not in segments:
+            raise SimConfigError(f"scenario {sc['id']}: unknown segment {seg_name!r}")
+        for it in segments[seg_name]:
+            items.append(Item(
+                id=it["id"], action=it["action"], label=it["label"], kc=tuple(it.get("kc", [])),
+                weight=float(it["weight"]), critical=bool(it.get("critical", False)),
+                ends_session=bool(it.get("ends_session", False)), expect=resolve(it.get("expect") or {}, root)))
+    ids = [i.id for i in items]
+    actions = [i.action for i in items]
+    if len(set(ids)) != len(ids) or len(set(actions)) != len(actions):
+        raise SimConfigError(f"scenario {sc['id']}: item ids and actions must each be unique")
+    if not items[-1].ends_session:
+        raise SimConfigError(f"scenario {sc['id']}: the last item must end the session")
+    return Scenario(
+        id=sc["id"], process=raw["process"], kc_id=raw["kc_id"], title=sc["title"],
+        difficulty=sc.get("difficulty", "Basic"), description=sc.get("description", ""), items=tuple(items),
+        public=public, hidden=hidden, effects=resolve(sc.get("effects") or {}, root), scoring=scoring,
+        assumptions=tuple(raw.get("assumptions", [])), target_minutes=int(sc.get("target_minutes", 0)))
+
+
+def build(raw: dict) -> dict[str, Scenario]:
+    return {sc["id"]: build_one(raw, sc) for sc in raw["scenarios"]}
 
 
 def validate_against_kc(scenarios: dict[str, Scenario], kc) -> list[str]:  # noqa: ANN001
@@ -139,13 +143,21 @@ def load_file(path: Path) -> dict[str, Scenario]:
 
 
 @lru_cache
-def _all(directory: str) -> dict[str, Scenario]:
-    scenarios: dict[str, Scenario] = {}
+def _raws(directory: str) -> dict[str, tuple[dict, dict]]:
+    """scenario id -> (the answer-key file it came from, its own entry)."""
+    found: dict[str, tuple[dict, dict]] = {}
     for p in sorted(Path(directory).glob("*.yaml")):
-        for sid, sc in load_file(p).items():
-            if sid in scenarios:
-                raise SimConfigError(f"duplicate scenario id {sid}")
-            scenarios[sid] = sc
+        raw = yaml.safe_load(p.read_text(encoding="utf-8"))
+        for sc in raw["scenarios"]:
+            if sc["id"] in found:
+                raise SimConfigError(f"duplicate scenario id {sc['id']}")
+            found[sc["id"]] = (raw, sc)
+    return found
+
+
+@lru_cache
+def _all(directory: str) -> dict[str, Scenario]:
+    scenarios = {sid: build_one(raw, sc) for sid, (raw, sc) in _raws(directory).items()}
     for sc in scenarios.values():
         kc = kclib.get(sc.kc_id)
         if kc is None:
@@ -154,11 +166,28 @@ def _all(directory: str) -> dict[str, Scenario]:
 
 
 def scenarios() -> dict[str, Scenario]:
+    """The scenarios with their standard data (seed 0). Used for validation and the list of cases."""
     return _all(str(get_settings().configuration_dir / "simulator"))
+
+
+@lru_cache(maxsize=512)
+def _variant(directory: str, scenario_id: str, seed: int) -> Scenario:
+    raw, sc = _raws(directory)[scenario_id]
+    return build_one(raw, sc, seed)
+
+
+def scenario_for(scenario_id: str, seed: int) -> Scenario | None:
+    """The scenario as one attempt sees it: same steps and scoring, that attempt's own names and numbers."""
+    directory = str(get_settings().configuration_dir / "simulator")
+    if scenario_id not in _raws(directory):
+        return None
+    return _variant(directory, scenario_id, int(seed or 0))
 
 
 def reload() -> None:
     _all.cache_clear()
+    _raws.cache_clear()
+    _variant.cache_clear()
 
 
 def check() -> None:

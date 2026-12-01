@@ -124,9 +124,10 @@ def test_system_effects_do_not_depend_on_being_right():
 
 # ---- API --------------------------------------------------------------------------------------------------
 
-def start(client, user="trainee.demo", scenario="clean_renewal", mode="test"):
+def start(client, user="trainee.demo", scenario="clean_renewal", mode="test", seed=0):
+    """seed 0 is the standard data, so tests can answer from the answer key. Real attempts get their own seed."""
     h = headers(user)
-    r = client.post("/api/sim/sessions", json={"scenario_id": scenario, "mode": mode}, headers=h)
+    r = client.post("/api/sim/sessions", json={"scenario_id": scenario, "mode": mode, "seed": seed}, headers=h)
     return h, r
 
 
@@ -143,7 +144,7 @@ def test_only_trainees_and_reviewers_can_use_the_simulator(client):
         assert client.get("/api/kc/search?q=renewal", headers=h).status_code == 200  # the KC is for everyone
     h = headers("trainee.demo")
     listed = client.get("/api/sim/scenarios", headers=h).json()
-    assert len(listed["scenarios"]) == 5 and listed["modes"] == ["guided", "practice", "test"]
+    assert len(listed["scenarios"]) == 7 and listed["modes"] == ["guided", "practice", "test"]
 
 
 def test_the_answer_key_is_never_sent_to_the_browser(client):
@@ -254,3 +255,165 @@ def test_an_abandoned_test_stops_blocking_after_a_while(client):
         db.commit()
     assert client.get("/api/chat/status", headers=h).json()["locked"] is False
     client.post(f"/api/sim/sessions/{ref}/finish", headers=h)
+
+
+# ---- every attempt gets its own data ----------------------------------------------------------------------
+
+SEEDS = (1, 7, 424242, 1999999999)
+
+
+@pytest.mark.parametrize("sid", list(config.scenarios()))
+@pytest.mark.parametrize("seed", SEEDS)
+def test_a_perfect_run_passes_with_any_seed(sid, seed):
+    sc = config.scenario_for(sid, seed)
+    result = run(sc, perfect_events(sc))
+    assert result["score"] == 100 and result["passed"] and not result["critical_failed"]
+
+
+def test_the_same_seed_gives_the_same_case_and_a_new_seed_gives_a_new_one():
+    a, b, c = (config.scenario_for("clean_renewal", s) for s in (11, 11, 12))
+    assert a.public == b.public and a.hidden == b.hidden
+    assert a.public["member"]["number"] != c.public["member"]["number"]
+    assert a.public["member"]["number"] != config.scenarios()["clean_renewal"].public["member"]["number"]
+    assert config.scenario_for("clean_renewal", 0).public == config.scenarios()["clean_renewal"].public
+
+
+def test_data_stays_consistent_inside_one_attempt():
+    sc = config.scenario_for("member_number_mismatch", 99)
+    member, doc = sc.public["member"]["number"], sc.public["document"]["member_no"]
+    assert doc != member and sorted(doc) == sorted(member)  # one pair of digits swapped
+    assert sc.hidden["rescan"]["document_member_no"] == member
+    assert all(p["policy_ref"] == member for p in sc.public["products"])
+    assert sc.public["addresses"]["policy"] == sc.public["addresses"]["mailing"] == sc.public["addresses"]["physical"]
+    assert sc.hidden["iso"]["fire_department"].startswith(sc.public["addresses"]["policy"]["city"])
+    mism = config.scenario_for("address_mismatch", 99).public["addresses"]
+    assert mism["physical"]["line1"] != mism["policy"]["line1"] and mism["physical"]["zip"] != mism["policy"]["zip"]
+
+
+def test_worklist_has_lookalike_rows_and_one_right_answer():
+    sc = config.scenario_for("clean_renewal", 5)
+    case = sc.hidden["case_no"]
+    rows = sc.public["worklist"]["rows"]
+    mine = [r for r in rows if r["case_no"] == case]
+    assert len(mine) == 1 and mine[0]["assigned_to"] == "__ME__"
+    near = [r for r in rows if r["case_no"] != case and sum(a != b for a, b in zip(r["case_no"], case)) <= 2]
+    assert len(near) >= 3  # other cases that look almost the same
+    assert len({r["case_no"] for r in rows}) == len(rows)
+
+
+def test_new_attempts_draw_new_data_and_remember_the_seed(client):
+    h = headers("trainee.demo")
+    a = client.post("/api/sim/sessions", json={"scenario_id": "clean_renewal", "mode": "practice"}, headers=h).json()
+    b = client.post("/api/sim/sessions", json={"scenario_id": "clean_renewal", "mode": "practice"}, headers=h).json()
+    assert a["public"]["member"]["number"] != b["public"]["member"]["number"]
+    again = client.get(f"/api/sim/sessions/{a['ref']}", headers=h).json()
+    assert again["public"]["member"]["number"] == a["public"]["member"]["number"]  # a reload shows the same case
+    from app.db.session import SessionLocal
+    from app.models import SimSession
+    with SessionLocal() as db:
+        row = db.query(SimSession).filter_by(ref=a["ref"]).one()
+        assert row.seed > 0 and row.kc_version == kclib.get(KC_ID).version
+
+
+def test_mixed_cases_need_both_decisions():
+    sc = config.scenarios()["mixed_member_and_address"]
+    ids = [i.id for i in sc.items]
+    assert "rescan" in ids and "letter" in ids and ids[-1] == "take_action"
+    sc = config.scenarios()["mixed_member_and_error"]
+    assert "rescan" in [i.id for i in sc.items] and sc.items[-1].action == "worklist.pend"
+
+
+# ---- progress, drills, replay, assignments and the supervisor dashboard -----------------------------------------
+
+def play(client, user="trainee.demo", scenario="no_active_policy", mode="practice", perfect=True, seed=0):
+    h, r = start(client, user=user, scenario=scenario, mode=mode, seed=seed)
+    ref = r.json()["ref"]
+    if perfect:
+        for action, value in perfect_events(config.scenarios()[scenario]):
+            act(client, h, ref, action, value)
+    else:
+        act(client, h, ref, "ewl.open")
+        client.post(f"/api/sim/sessions/{ref}/finish", headers=h)
+    return h, ref
+
+
+def test_learning_path_moves_from_guided_to_practice_to_test(client):
+    h = headers("trainee.demo")
+    before = {p["scenario_id"]: p for p in client.get("/api/sim/progress", headers=h).json()["scenarios"]}
+    play(client, scenario="no_active_policy", mode="guided")
+    after = client.get("/api/sim/progress", headers=h).json()
+    row = next(p for p in after["scenarios"] if p["scenario_id"] == "no_active_policy")
+    assert row["stages"]["guided"]["passed"] and row["next"] in ("practice", "test", None)  # never back to guided
+    assert after["total"] == 7 and after["ready"] is False
+    assert before["no_active_policy"]["stages"]["guided"]["attempts"] <= row["stages"]["guided"]["attempts"] - 1
+
+
+def test_replay_lists_every_action_and_what_was_expected(client):
+    h, ref = play(client, scenario="no_active_policy", mode="practice", perfect=False)
+    r = client.get(f"/api/sim/sessions/{ref}/replay", headers=h).json()
+    assert r["timeline"][0]["action"] == "ewl.open" and r["timeline"][0]["status"] == "correct"
+    assert r["missed"] and r["missed"][0]["kc"]
+    h2, r2 = start(client, scenario="no_active_policy")
+    assert client.get(f"/api/sim/sessions/{r2.json()['ref']}/replay", headers=h2).status_code == 409  # still running
+
+
+def test_retry_gives_the_same_case_again(client):
+    h, r = start(client, scenario="clean_renewal", mode="practice", seed=None)
+    ref = r.json()["ref"]
+    first = r.json()["public"]["member"]["number"]
+    assert client.post(f"/api/sim/sessions/{ref}/retry", json={}, headers=h).status_code == 409  # not finished yet
+    client.post(f"/api/sim/sessions/{ref}/finish", headers=h)
+    again = client.post(f"/api/sim/sessions/{ref}/retry", json={"mode": "guided"}, headers=h).json()
+    assert again["ref"] != ref and again["mode"] == "guided" and again["public"]["member"]["number"] == first
+    assert client.post(f"/api/sim/sessions/{ref}/retry", json={}, headers=headers("supervisor.demo")).status_code == 403
+
+
+def test_drills_never_send_the_answer_and_mark_choices(client):
+    h = headers("trainee.demo")
+    got = client.get("/api/sim/drills?count=6", headers=h).json()["questions"]
+    assert 1 <= len(got) <= 6
+    for q in got:
+        assert "answer" not in q and "explanation" not in q and len(q["options"]) >= 2
+    q = got[0]
+    marks = [client.post("/api/sim/drills/answer", json={"id": q["id"], "choice": i}, headers=h).json()
+             for i in range(len(q["options"]))]
+    assert sum(m["correct"] for m in marks) == 1 and marks[0]["explanation"].startswith("Step ")
+    assert client.post("/api/sim/drills/answer", json={"id": "nope", "choice": 0}, headers=h).status_code == 404
+    assert client.get("/api/sim/drills", headers=headers("processor.demo")).status_code == 403
+
+
+def test_dashboard_for_supervisors_only_with_missed_steps_and_csv(client):
+    play(client, scenario="no_active_policy", mode="test", perfect=False)
+    play(client, scenario="no_active_policy", mode="practice")
+    assert client.get("/api/sim/dashboard", headers=headers("trainee.demo")).status_code == 403
+    sup = headers("supervisor.demo")
+    d = client.get("/api/sim/dashboard", headers=sup).json()
+    row = next(s for s in d["scenarios"] if s["scenario_id"] == "no_active_policy")
+    assert row["attempts"] >= 2 and row["pass_rate"] is not None and row["target_minutes"] == 5
+    assert d["missed_steps"] and d["missed_steps"][0]["missed"] >= 1
+    assert any(t["username"] == "trainee.demo" and t["attempts"] >= 2 for t in d["trainees"])
+    csv_text = client.get("/api/sim/dashboard.csv", headers=sup)
+    assert csv_text.headers["content-type"].startswith("text/csv") and "trainee.demo" in csv_text.text
+    assert client.get("/api/sim/dashboard.csv", headers=headers("trainee.demo")).status_code == 403
+
+
+def test_csv_cells_cannot_run_as_spreadsheet_formulas():
+    from app.services.simulator.insights import _csv_safe
+    assert _csv_safe("=HYPERLINK(1)") == "'=HYPERLINK(1)" and _csv_safe("+1") == "'+1" and _csv_safe("Ana") == "Ana"
+
+
+def test_assignments_reach_the_trainee_and_complete_when_they_finish(client):
+    sup, h = headers("supervisor.demo"), headers("trainee.demo")
+    body = {"usernames": ["trainee.demo"], "scenario_id": "address_mismatch", "mode": "practice", "due_date": "2999-01-01"}
+    assert client.post("/api/sim/assignments", json=body, headers=h).status_code == 403
+    assert client.post("/api/sim/assignments", json={**body, "usernames": ["nobody"]}, headers=sup).status_code == 404
+    assert client.post("/api/sim/assignments", json={**body, "scenario_id": "nope"}, headers=sup).status_code == 404
+    made = client.post("/api/sim/assignments", json=body, headers=sup).json()["assignments"][0]
+    mine = client.get("/api/sim/progress", headers=h).json()["assignments"]
+    mine = next(a for a in mine if a["id"] == made["id"])
+    assert not mine["done"] and not mine["overdue"] and mine["title"]
+    play(client, scenario="address_mismatch", mode="practice")
+    mine = client.get("/api/sim/progress", headers=h).json()["assignments"]
+    assert next(a for a in mine if a["id"] == made["id"])["done"]
+    assert client.delete(f"/api/sim/assignments/{made['id']}", headers=sup).status_code == 204
+    assert client.delete(f"/api/sim/assignments/{made['id']}", headers=sup).status_code == 404

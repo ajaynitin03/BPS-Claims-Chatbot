@@ -290,6 +290,7 @@ base:
 
 scenarios:
   - id: clean_renewal
+    target_minutes: 8
     title: Clean renewal
     difficulty: Basic
     description: Everything matches. Open the work item, check the member and policy, update the rating factors from P&C ISO, submit the renewal and close the work item.
@@ -297,6 +298,7 @@ scenarios:
     path: [open_work_item, member_matches, policy_active, start_renewal, address_matches, update_renewal, submit_renewal, odoc_open, odoc_success, close_work_item]
 
   - id: member_number_mismatch
+    target_minutes: 10
     title: Member Number does not match
     difficulty: Intermediate
     description: The Member Number on the document is different from the member account. Find out whether it is an imaging problem, then carry on with the renewal.
@@ -305,6 +307,7 @@ scenarios:
     path: [open_work_item, member_mismatch, policy_active, start_renewal, address_matches, update_renewal, submit_renewal, odoc_open, odoc_success, close_work_item]
 
   - id: no_active_policy
+    target_minutes: 5
     title: No active VPP policy
     difficulty: Basic
     description: The member has no active VPP policy that can be renewed. Record that no renewal was needed and close the work item.
@@ -316,6 +319,7 @@ scenarios:
     path: [open_work_item, member_matches, policy_missing, odoc_open, odoc_no_policy, close_work_item]
 
   - id: address_mismatch
+    target_minutes: 8
     title: Policy address does not match the physical address
     difficulty: Intermediate
     description: The address on the policy is different from the member's physical address. Send the letter, record it and close the work item without renewing.
@@ -326,6 +330,7 @@ scenarios:
     path: [open_work_item, member_matches, policy_active, start_renewal, address_mismatch, odoc_open, odoc_address, close_work_item]
 
   - id: system_error
+    target_minutes: 10
     title: System error during renewal
     difficulty: Advanced
     description: The renewal stops with a system error. Raise an IT ticket with the right details and pend the work item.
@@ -333,3 +338,26 @@ scenarios:
     path: [open_work_item, member_matches, policy_active, start_renewal, address_matches, update_renewal, system_error]
     effects:
       rating.update: {error: "{{hidden.error.message}}"}
+
+  - id: mixed_member_and_error
+    target_minutes: 12
+    title: Member Number mismatch, then a system error
+    difficulty: Advanced
+    description: Two things go wrong in one case. The Member Number on the document is wrong, and the rating update then fails. Handle both in order.
+    overrides:
+      public: {document: {member_no: "98765423"}}
+    path: [open_work_item, member_mismatch, policy_active, start_renewal, address_matches, update_renewal, system_error]
+    effects:
+      rating.update: {error: "{{hidden.error.message}}"}
+
+  - id: mixed_member_and_address
+    target_minutes: 11
+    title: Member Number mismatch, then an address mismatch
+    difficulty: Advanced
+    description: The Member Number on the document is wrong, and the physical address also differs from the policy. Fix the first, then handle the second without renewing.
+    overrides:
+      public:
+        document: {member_no: "98765423"}
+        addresses:
+          physical: {line1: 88 Cedar Lane, city: Fairview, state: CA, country: US, zip: "55512"}
+    path: [open_work_item, member_mismatch, policy_active, start_renewal, address_mismatch, odoc_open, odoc_address, close_work_item]
