@@ -207,3 +207,12 @@ tr.detail td { background: var(--subtle); }
   .main { padding: 24px 14px 56px; }
   .hide-sm { display: none; }
 }
+
+/* ---------- knowledge search ---------- */
+.kc-search { display: flex; gap: 8px; flex-wrap: wrap; }
+.kc-search input { flex: 1; min-width: 220px; height: 42px; font-size: 16px; }
+.kc-search button { height: 42px; }
+.hits { margin-top: 14px; }
+.hit { border-top: 1px solid var(--line); padding: 12px 0 10px; animation: settle .35s var(--ease) both; }
+.hit b { font: 600 16px var(--serif); color: var(--navy); }
+.hit p { margin: 4px 0 6px; }

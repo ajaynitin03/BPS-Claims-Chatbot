@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { api, useAction, useApi } from "../api";
 import { PageHead, State, Tag } from "../components/ui";
 
@@ -7,9 +7,44 @@ export default function Knowledge() {
   const { data: docs, error, loading } = useApi("/knowledge");
   const [open, setOpen] = useState<any>(null);
   const action = useAction();
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<any[] | null>(null);
+  const [searched, setSearched] = useState("");
+
+  async function search(e: FormEvent) {
+    e.preventDefault();
+    const term = q.trim();
+    if (term.length < 2) return;
+    const r = await action.run("s", () => api(`/knowledge/search?q=${encodeURIComponent(term)}`));
+    if (r) { setHits(r); setSearched(term); }
+  }
+  async function openArticle(doc_id: string, version: string) {
+    const r = await action.run("d", () => api(`/knowledge/${doc_id}?version=${version}`));
+    if (r) setOpen(r);
+  }
   return (
     <>
       <PageHead title="Knowledge Center" subtitle="The only source the simulator and the assistant use." />
+      <section className="panel">
+        <form className="kc-search" onSubmit={search} role="search">
+          <label className="sr-only" htmlFor="kc-q">Search the Knowledge Center</label>
+          <input id="kc-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the KC, for example: member number does not match" />
+          <button className="primary" disabled={q.trim().length < 2 || action.busy === "s"}>Search</button>
+          {hits && <button type="button" onClick={() => { setHits(null); setQ(""); }}>Clear</button>}
+        </form>
+        {hits && (
+          <div className="hits" aria-live="polite">
+            <p className="small muted">{hits.length ? `${hits.length} matching step${hits.length === 1 ? "" : "s"} for “${searched}”` : `Nothing in the approved KCs matches “${searched}”.`}</p>
+            {hits.map((h) => (
+              <article key={h.chunk_id} className="hit">
+                <div className="row between"><b>{h.heading}</b><span className="mono small muted">{h.doc_id}</span></div>
+                <p className="answer small">{h.text.replace(/^KC-[\w-]+ /, "")}</p>
+                <button className="linklike small" onClick={() => openArticle(h.doc_id, h.version)}>Open the full article</button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
       {open && (
         <section className="panel" ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
           <header>
@@ -31,7 +66,7 @@ export default function Knowledge() {
             <div className="table-wrap" tabIndex={0}><table>
               <thead><tr><th>Article</th><th>KC ID</th><th>Version</th><th>Status</th><th>Passages</th><th>Effective</th></tr></thead>
               <tbody>{docs.map((d: any) => (
-                <tr key={d.doc_id + d.version} className="clickable" onClick={async () => { const r = await action.run("d", () => api(`/knowledge/${d.doc_id}?version=${d.version}`)); if (r) setOpen(r); }}>
+                <tr key={d.doc_id + d.version} className="clickable" onClick={() => openArticle(d.doc_id, d.version)}>
                   <td><button className="linklike">{d.title}</button></td>
                   <td className="mono">{d.doc_id}</td>
                   <td className="mono">{d.version}</td>
