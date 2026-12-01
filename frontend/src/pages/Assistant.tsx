@@ -4,7 +4,6 @@ import { api } from "../api";
 import { Attachment, Conversation, Message, streamReply } from "../components/assistant/chat";
 import { Icon } from "../components/assistant/Icon";
 import MessageView from "../components/assistant/MessageView";
-import { Aurora } from "../components/ui";
 import "../styles/assistant.css";
 
 const ATTEST_KEY = "assistant-synthetic-confirmed";
@@ -23,9 +22,9 @@ function groups(items: Conversation[]): [string, Conversation[]][] {
   return out.filter(([, list]) => list.length);
 }
 
-type Props = { user: any; theme: string; onToggleTheme: () => void; palette: string; onNextPalette: () => void };
+type Lock = { locked: boolean; message: string; test: { ref: string } | null };
 
-export default function Assistant({ user, theme, onToggleTheme, palette, onNextPalette }: Props) {
+export default function Assistant({ user }: { user: any }) {
   const location = useLocation();
   const navigate = useNavigate();
   const chatId = Number(location.pathname.split("/")[2]) || null;
@@ -46,6 +45,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
   const [dragging, setDragging] = useState(false);
   const [starters, setStarters] = useState<{ prompts: string[]; mode: string; model: string } | null>(null);
   const [renaming, setRenaming] = useState<{ id: number; title: string } | null>(null);
+  const [lock, setLock] = useState<Lock | null>(null);
 
   const shown = useRef<number | null>(null); // which chat the message list belongs to
   const thread = useRef<HTMLDivElement>(null);
@@ -58,6 +58,13 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
   }, [search]);
   useEffect(() => { const t = setTimeout(refresh, search ? 250 : 0); return () => clearTimeout(t); }, [refresh, search]);
   useEffect(() => { api("/chat/starters").then(setStarters).catch(() => {}); }, []);
+  // A Test switches the assistant off. Look again whenever the person comes back to this tab.
+  useEffect(() => {
+    const look = () => api<Lock>("/chat/status").then(setLock).catch(() => {});
+    look();
+    window.addEventListener("focus", look);
+    return () => window.removeEventListener("focus", look);
+  }, []);
 
   useEffect(() => {
     setPanel(null);
@@ -122,6 +129,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
       });
     } catch (e) {
       setError((e as Error).message);
+      api<Lock>("/chat/status").then(setLock).catch(() => {}); // a refused reply usually means a Test started elsewhere
       if (here() && reply) patch({ status: "error", notice: "The connection was lost. Reload to see whether the reply was saved." });
       else setText((t) => t || (body as { content?: string })?.content || "");
     }
@@ -132,7 +140,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
   async function send(content: string, editOf?: Message) {
     const message = content.trim();
     const attachments = editOf ? editOf.attachments : files;
-    if ((!message && !attachments.length) || replying || uploading) return;
+    if ((!message && !attachments.length) || replying || uploading || lock?.locked) return;
     try {
       const chat = await ensureChat();
       if (!editOf) { setText(""); setFiles([]); }
@@ -145,7 +153,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
   }
 
   function regenerate() {
-    if (!chatId || replying) return;
+    if (!chatId || replying || lock?.locked) return;
     run(chatId, `/chat/conversations/${chatId}/regenerate`, undefined, (all) => {
       const last = [...all].reverse().find((m) => m.role === "user");
       return all.filter((m) => !last || m.id < last.id);
@@ -155,7 +163,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
   const stop = () => { if (replying?.reply) api(`/chat/messages/${replying.reply}/stop`, { method: "POST" }).catch((e) => setError(e.message)); };
 
   async function upload(chosen: File[], confirmed = attested) {
-    if (!chosen.length) return;
+    if (!chosen.length || lock?.locked) return;
     if (!confirmed) { setHeld(chosen); return; }
     const room = 4 - files.length;
     if (chosen.length > room) setError("A message can carry up to 4 files.");
@@ -208,18 +216,16 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
 
   const busy = replying !== null;
   const panelSources = messages.find((m) => m.id === panel?.message && m.role === "assistant")?.sources ?? [];
-  const hour = new Date().getHours();
-  const greeting = `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${user.display_name.split(" ")[0]}.`;
   const prompts = starters?.prompts ?? [];
 
   return (
     <div className={`asst${panel ? " with-panel" : ""}${drawer ? " drawer-open" : ""}`}>
       <aside className="side" aria-label="Chats">
         <div className="side-head">
-          <span className="wordmark">KC Assistant</span>
+          <span className="wordmark">Chats</span>
           <button type="button" className="icon only-narrow" onClick={() => setDrawer(false)} aria-label="Close chat list"><Icon name="close" /></button>
         </div>
-        <button type="button" className="new" onClick={() => { shown.current = -1; navigate("/assistant"); }}><Icon name="plus" />New chat</button>
+        <button type="button" className="new" disabled={!!lock?.locked} onClick={() => { shown.current = -1; navigate("/assistant"); }}><Icon name="plus" />New chat</button>
         <label className="search"><Icon name="search" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search chats" aria-label="Search chats" /></label>
         <nav className="history">
           {groups(list).map(([name, items]) => (
@@ -248,12 +254,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
           ))}
           {!list.length && <p className="empty-list">{search ? "No chats match." : "Your chats will appear here."}</p>}
         </nav>
-        <div className="side-foot">
-          <Link to="/"><Icon name="back" />Back to the app</Link>
-          <button type="button" onClick={onToggleTheme}><Icon name={theme === "dark" ? "sun" : "moon"} />{theme === "dark" ? "Light" : "Dark"}</button>
-          <button type="button" onClick={onNextPalette}><span className="swatch" aria-hidden />Colours: {palette}</button>
-          <span>{user.display_name} · {user.role}</span>
-        </div>
+        <div className="side-foot"><span>{starters ? (starters.mode === "gemini" ? "Answers written with Gemini" : "Offline mode: answers are quoted from the KC") : ""}</span></div>
       </aside>
       <div className="scrim" onClick={() => setDrawer(false)} />
 
@@ -263,17 +264,15 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
         <header className="top">
           <button type="button" className="icon only-narrow" onClick={() => setDrawer(true)} aria-label="Open chat list"><Icon name="menu" /></button>
           <h1>{current?.title ?? "New chat"}</h1>
-          {starters && <span className={`mode${starters.mode === "gemini" ? " live" : ""}`}>{starters.mode === "gemini" ? "Gemini" : "Offline mode"}</span>}
         </header>
 
         <div className="thread" ref={thread} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
           <div className="column">
             {!messages.length && !chatId && (
               <div className="welcome">
-                <Aurora />
-                <h2>{greeting}</h2>
-                <p>Stuck on a step? Ask me and I will walk you through it, straight from the Knowledge Center. No question is too basic.</p>
-                <div className="starters">{prompts.map((p, i) => <button type="button" key={p} style={{ animationDelay: `${i * 50}ms` }} onClick={() => send(p)}>{p}</button>)}</div>
+                <h2>Ask about a KC step</h2>
+                <p>Answers come from the Knowledge Center only and show the step they used. If the KC does not cover it, the assistant says so.</p>
+                <div className="starters">{prompts.map((p) => <button type="button" key={p} disabled={!!lock?.locked} onClick={() => send(p)}>{p}</button>)}</div>
               </div>
             )}
             {messages.map((m, i) => (
@@ -292,7 +291,14 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
                 <div><button type="button" onClick={() => setHeld([])}>Cancel</button><button type="button" className="solid" onClick={confirmSynthetic}>These files are synthetic</button></div>
               </div>
             )}
-            <form className="composer" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+            {lock?.locked && (
+              <div className="locked" role="status">
+                <b>The assistant is switched off during your Test.</b>
+                <span>It comes back as soon as you finish the test.</span>
+                {lock.test && <Link className="button primary" to={`/simulator/${lock.test.ref}`}>Return to the test</Link>}
+              </div>
+            )}
+            <form className={`composer${lock?.locked ? " off" : ""}`} onSubmit={(e) => { e.preventDefault(); send(text); }}>
               {(files.length > 0 || uploading > 0) && (
                 <div className="pending">
                   {files.map((a) => (
@@ -305,23 +311,23 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
                   {uploading > 0 && <span className="file-chip loading">Reading file…</span>}
                 </div>
               )}
-              <textarea ref={input} rows={1} value={text} maxLength={8000} placeholder="Ask about any step in a KC" aria-label="Message"
+              <textarea ref={input} rows={1} value={text} maxLength={8000} disabled={!!lock?.locked} placeholder="Ask about any step in a KC" aria-label="Message"
                 onChange={(e) => setText(e.target.value)} onPaste={onPaste}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />
               <div className="composer-bar">
                 <input ref={picker} type="file" multiple hidden accept=".pdf,.docx,.txt,.md,.json,.png,.jpg,.jpeg"
                   onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
-                <button type="button" className="icon" onClick={() => picker.current?.click()} aria-label="Attach files" title="Attach files"><Icon name="clip" size={18} /></button>
+                <button type="button" className="icon" disabled={!!lock?.locked} onClick={() => picker.current?.click()} aria-label="Attach files" title="Attach files"><Icon name="clip" size={18} /></button>
                 <span className="hint">Enter to send · Shift+Enter for a new line</span>
                 {busy
                   ? <button type="button" className="go" onClick={stop} aria-label="Stop writing" title="Stop"><Icon name="stop" /></button>
-                  : <button type="submit" className="go" disabled={(!text.trim() && !files.length) || uploading > 0} aria-label="Send" title="Send"><Icon name="send" /></button>}
+                  : <button type="submit" className="go" disabled={(!text.trim() && !files.length) || uploading > 0 || !!lock?.locked} aria-label="Send" title="Send"><Icon name="send" /></button>}
               </div>
             </form>
-            <p className="disclaimer">Synthetic demonstration data — not actual USSA policy or underwriting rules. Replies can be wrong; check the KC.</p>
+            <p className="disclaimer">Replies can be wrong. Check the KC step before you act on one.</p>
           </div>
         </div>
-        {dragging && <div className="drop-hint">Drop files to attach</div>}
+        {dragging && !lock?.locked && <div className="drop-hint">Drop files to attach</div>}
       </main>
 
       {panel && (

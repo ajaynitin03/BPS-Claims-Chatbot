@@ -14,7 +14,7 @@ export default function Audit() {
   const action = useAction();
   return (
     <>
-      <PageHead eyebrow="Hash-chained, tamper-evident" title="Audit log">
+      <PageHead title="Audit log" subtitle="Every action is recorded in a hash-chained log that shows any later change.">
         <button className="primary" disabled={!!action.busy} onClick={async () => { const r = await action.run("v", () => api("/audit/verify")); if (r) setChain(r); }}>Verify chain</button>
         <button onClick={reload}>Refresh</button>
       </PageHead>
@@ -23,15 +23,15 @@ export default function Audit() {
         ? `Chain intact across ${chain.entries} entries. Head ${chain.head?.slice(0, 16)}…`
         : `Chain broken at entry #${chain.first_broken_id}. Someone changed or removed a record.`}</div>}
       {ai && (
-        <div className="panel rise">
+        <div className="panel">
           <header><h2>AI run #{ai.id}</h2><button className="tiny" onClick={() => setAi(null)}>Close</button></header>
-          <dl className="kv small">{Object.entries(ai).filter(([k]) => k !== "output").map(([k, v]) => <div key={k} style={{ display: "contents" }}><dt>{label(k)}</dt><dd>{formatValue(v)}</dd></div>)}</dl>
+          <dl className="facts">{Object.entries(ai).filter(([k]) => k !== "output").map(([k, v]) => <div key={k} style={{ display: "contents" }}><dt>{label(k)}</dt><dd>{formatValue(v)}</dd></div>)}</dl>
           <pre>{JSON.stringify(ai.output, null, 2)}</pre>
         </div>
       )}
       <div className="panel">
         <div className="row" style={{ marginBottom: 12 }}>
-          <input placeholder="Filter by reference" value={ref} onChange={(e) => { setPage(1); setParams(e.target.value ? { entity_ref: e.target.value } : {}); }} aria-label="Reference" />
+          <input placeholder="Filter by reference" className="filter" value={ref} onChange={(e) => { setPage(1); setParams(e.target.value ? { entity_ref: e.target.value } : {}); }} aria-label="Reference" />
         </div>
         <State loading={loading} error={error} empty={data && !data.items.length}>
           {data && (
@@ -40,7 +40,7 @@ export default function Audit() {
                 <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>Previous → new</th><th>Reason / references</th></tr></thead>
                 <tbody>{data.items.map((a: any) => (
                   <tr key={a.id}>
-                    <td className="small muted">{when(a.created_at)}</td><td className="small">{a.actor}<br /><span className="muted">{a.role}</span></td><td><strong className="small">{label(a.action)}</strong><div className="mono muted" style={{ fontSize: 10.5 }}>{a.entry_hash.slice(0, 10)}</div></td><td className="mono small">{a.entity_ref}</td>
+                    <td className="small nowrap">{when(a.created_at)}</td><td className="small">{a.actor}<br /><span className="muted">{a.role}</span></td><td><strong className="small">{label(a.action)}</strong><div className="mono muted tiny-text">{a.entry_hash.slice(0, 10)}</div></td><td className="mono small">{a.entity_ref}</td>
                     <td className="small" style={{ maxWidth: 340, overflowWrap: "anywhere" }}>{a.previous_state && <div className="muted">{formatValue(a.previous_state)}</div>}{a.new_state && <div>→ {formatValue(a.new_state)}</div>}</td>
                     <td className="small">
                       {a.reason}

@@ -1,62 +1,64 @@
-import "@fontsource-variable/newsreader";
-import "@fontsource-variable/newsreader/wght-italic.css";
-import "@fontsource-variable/instrument-sans";
-import "@fontsource/ibm-plex-mono/500.css";
-import "@fontsource/ibm-plex-mono/600.css";
-import { Component, Fragment, ReactNode, StrictMode, useCallback, useEffect, useState } from "react";
+import "./styles/app.css";
+import { Component, ReactNode, StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { api, toast, useAction } from "./api";
-import { CommandPalette, Tour } from "./components/Overlays";
+import { CommandPalette } from "./components/Overlays";
 import { AppContext, ErrorNote } from "./components/ui";
 import Assistant from "./pages/Assistant";
 import Audit from "./pages/Audit";
 import Knowledge from "./pages/Knowledge";
 import Simulator, { SimResult, SimRun } from "./pages/Simulator";
 import SignIn from "./pages/SignIn";
-import "./styles/theme.css";
-import "./styles/app.css";
-import "./styles/motion.css";
-import "./styles/professional.css";
 
-const TRAINING: [string, [string, string][]] = ["Training", [["/simulator", "Simulator"]]];
-const REFERENCE: [string, [string, string][]] = ["Reference", [["/knowledge", "Knowledge Center"]]];
-const OVERSIGHT: [string, [string, string][]] = ["Oversight", [["/audit", "Audit log"]]];
 const SIMULATOR_ROLES = ["trainee", "supervisor", "admin"];
-const navFor = (role: string) => [
-  ...(SIMULATOR_ROLES.includes(role) ? [TRAINING] : []), REFERENCE, ...(role === "trainee" ? [] : [OVERSIGHT]),
+const navFor = (role: string): [string, string][] => [
+  ...(SIMULATOR_ROLES.includes(role) ? [["/simulator", "Simulator"] as [string, string]] : []),
+  ["/assistant", "Assistant"], ["/knowledge", "Knowledge Center"],
+  ...(role === "trainee" ? [] : [["/audit", "Audit log"] as [string, string]]),
 ];
 
-const PALETTES = ["noir", "professional", "pastel"];
-const storedPalette = () => { try { const p = localStorage.getItem("palette"); return p && PALETTES.includes(p) ? p : "noir"; } catch { return "noir"; } };
-const stored = () => { try { return localStorage.getItem("theme"); } catch { return null; } };
+function UserMenu({ user, canReset, onReset, onSignOut, busy }: { user: any; canReset: boolean; onReset: () => void; onSignOut: () => void; busy: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", key); };
+  }, [open]);
+  return (
+    <div className="user-menu" ref={box}>
+      <button className="user-button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="initial" aria-hidden>{user.display_name[0]}</span>
+        <span className="who"><b>{user.display_name}</b><small>{user.role}</small></span>
+      </button>
+      {open && (
+        <div className="menu-pop" role="menu">
+          {canReset && <button role="menuitem" disabled={busy} onClick={() => { setOpen(false); onReset(); }}>Reset demo data</button>}
+          <button role="menuitem" onClick={() => { setOpen(false); onSignOut(); }}>Sign out</button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function App() {
   const [user, setUser] = useState<any>(undefined); // undefined = checking, null = signed out
   const [meta, setMeta] = useState<any>(null);
-  const [overlay, setOverlay] = useState<"palette" | "tour" | null>(null);
+  const [palette, setPalette] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [theme, setTheme] = useState(stored() ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-  const [palette, setPalette] = useState(storedPalette);
-  const nextPalette = () => setPalette(PALETTES[(PALETTES.indexOf(palette) + 1) % PALETTES.length]);
-  const paletteName = palette.replace(/^./, (c) => c.toUpperCase());
   const location = useLocation();
   const navigate = useNavigate();
   const reset = useAction();
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem("theme", theme); } catch { /* private window */ }
-  }, [theme]);
-  useEffect(() => {
-    document.documentElement.dataset.palette = palette;
-    try { localStorage.setItem("palette", palette); } catch { /* private window */ }
-  }, [palette]);
   useEffect(() => { api("/auth/session").then((s) => setUser(s.user)).catch(() => setUser(null)); }, []);
   useEffect(() => {
     const out = () => setUser(null);
     const show = (e: Event) => setMessage((e as CustomEvent).detail);
-    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOverlay("palette"); } };
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette(true); } };
     window.addEventListener("signed-out", out);
     window.addEventListener("toast", show);
     window.addEventListener("keydown", key);
@@ -67,7 +69,7 @@ function App() {
   const refreshCounts = useCallback(() => {}, []); // kept for pages that ask for a refresh
   useEffect(() => { if (user) api("/meta").then(setMeta).catch(() => {}); }, [user]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [location.pathname]);
-  const close = useCallback(() => setOverlay(null), []);
+  const close = useCallback(() => setPalette(false), []);
 
   const banner = <div className="banner">{meta?.designation ?? "Synthetic demonstration data — not actual USSA policy or underwriting rules."}</div>;
   if (user === undefined) return <>{banner}</>;
@@ -84,69 +86,48 @@ function App() {
     if (r) { toast("Demo data restored to its starting state."); navigate("/"); setTimeout(() => window.location.reload(), 700); }
   }
   const canReset = user.role === "supervisor" || user.role === "admin";
-
-  // The assistant is its own full-screen place, outside the workbench frame.
-  if (location.pathname.startsWith("/assistant")) {
-    return (
-      <AppContext.Provider value={{ meta, user, refreshCounts }}>
-        <Assistant user={user} theme={theme} onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")} palette={paletteName} onNextPalette={nextPalette} />
-        {message && <div className="toast" role="status">{message}</div>}
-      </AppContext.Provider>
-    );
-  }
+  const toasts = message && <div className="toast" role="status">{message}</div>;
 
   // The simulator's working view is full screen: EWL on the left, Confluence on the right.
   if (/^\/simulator\/[^/]+$/.test(location.pathname)) {
     return (
       <AppContext.Provider value={{ meta, user, refreshCounts }}>
         <Routes><Route path="/simulator/:ref" element={<SimRun />} /></Routes>
-        {message && <div className="toast" role="status">{message}</div>}
+        {toasts}
       </AppContext.Provider>
     );
   }
 
+  const inAssistant = location.pathname.startsWith("/assistant");
   return (
     <AppContext.Provider value={{ meta, user, refreshCounts }}>
-      {banner}
-      <div className="shell">
-        <aside className="rail">
-          <div className="brand"><div><b>KC Trainer<br />and Assistant</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></div></div>
-          <nav className="nav" aria-label="Main">
-            <NavLink to="/assistant" className="feature">Assistant<span aria-hidden>→</span></NavLink>
-            {navFor(user.role).map(([group, links]) => (
-              <Fragment key={group}>
-                <h4>{group}</h4>
-                {links.map(([to, text]) => <NavLink key={to} to={to}>{text}</NavLink>)}
-              </Fragment>
-            ))}
-          </nav>
-          <div className="rail-foot">
-            <button onClick={() => setOverlay("tour")}>Demo guide</button>
-            <button onClick={() => setOverlay("palette")}>Search <kbd className="mono">Ctrl K</kbd></button>
-            <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "Light appearance" : "Dark appearance"}</button>
-            <button onClick={nextPalette}>Colours: {paletteName}</button>
-            {canReset && <button disabled={!!reset.busy} onClick={resetData}>{reset.busy ? "Resetting…" : "Reset demo data"}</button>}
-            <div className="persona"><b>{user.display_name}</b><span>{user.role}</span></div>
-            <button onClick={signOut}>Switch person</button>
-          </div>
-        </aside>
-        <main className="main">
-          <ErrorNote error={reset.error} />
-          <div className="page" key={location.pathname}>
-            <Routes>
-              <Route path="/" element={<Navigate to={SIMULATOR_ROLES.includes(user.role) ? "/simulator" : "/assistant"} replace />} />
-              <Route path="/simulator" element={<Simulator />} />
-              <Route path="/simulator/:ref/result" element={<SimResult />} />
-              <Route path="/knowledge" element={<Knowledge />} />
-              <Route path="/audit" element={<Audit />} />
-              <Route path="*" element={<div className="empty">This page does not exist.</div>} />
-            </Routes>
-          </div>
-        </main>
+      <div className={`frame${inAssistant ? " fixed" : ""}`}>
+        {banner}
+        <header className="topbar">
+          <NavLink to="/" className="product" aria-label="Home"><b>KC Trainer</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></NavLink>
+          <nav aria-label="Main">{navFor(user.role).map(([to, text]) => <NavLink key={to} to={to}>{text}</NavLink>)}</nav>
+          <span className="grow" />
+          <button className="search-button" onClick={() => setPalette(true)} aria-label="Search the Knowledge Center and pages">Search <kbd>Ctrl K</kbd></button>
+          <UserMenu user={user} canReset={canReset} onReset={resetData} onSignOut={signOut} busy={!!reset.busy} />
+        </header>
+        <ErrorNote error={reset.error} />
+        {inAssistant ? <Assistant user={user} /> : (
+          <main className="main">
+            <div className="page" key={location.pathname}>
+              <Routes>
+                <Route path="/" element={<Navigate to={SIMULATOR_ROLES.includes(user.role) ? "/simulator" : "/assistant"} replace />} />
+                <Route path="/simulator" element={<Simulator />} />
+                <Route path="/simulator/:ref/result" element={<SimResult />} />
+                <Route path="/knowledge" element={<Knowledge />} />
+                <Route path="/audit" element={<Audit />} />
+                <Route path="*" element={<div className="empty">This page does not exist.</div>} />
+              </Routes>
+            </div>
+          </main>
+        )}
       </div>
-      {overlay === "palette" && <CommandPalette onClose={close} />}
-      {overlay === "tour" && <Tour onClose={close} />}
-      {message && <div className="toast" role="status">{message}</div>}
+      {palette && <CommandPalette onClose={close} />}
+      {toasts}
     </AppContext.Provider>
   );
 }

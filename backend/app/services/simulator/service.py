@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -15,6 +16,7 @@ from app.services.simulator import config, engine
 MODES = ("guided", "practice", "test")
 SIM_ROLES = {"trainee", "supervisor", "admin"}  # who may run the simulator; the assistant is open to everyone
 REVIEW_ROLES = {"supervisor", "admin"}  # who may see other people's attempts
+TEST_LOCK_HOURS = 3  # an abandoned test stops locking the assistant after this long
 
 
 def scenario_or_404(scenario_id: str) -> config.Scenario:
@@ -36,6 +38,14 @@ def start(db: Session, user: User, scenario_id: str, mode: str) -> SimSession:
           entity_ref=row.ref, new={"scenario": sc.id, "mode": mode})
     db.commit()
     return row
+
+
+def active_test(db: Session, username: str) -> SimSession | None:
+    """The unfinished Test-mode attempt that keeps this person out of the assistant, if there is one."""
+    since = utcnow() - timedelta(hours=TEST_LOCK_HOURS)
+    return db.scalar(select(SimSession).where(
+        SimSession.username == username, SimSession.mode == "test", SimSession.status == "active",
+        SimSession.started_at > since).order_by(SimSession.id.desc()))
 
 
 def owned(db: Session, ref: str, user: User) -> SimSession:
