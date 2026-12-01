@@ -13,17 +13,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import applications, auth, chat, claims, guide, platform, simulator
+from app.api import auth, chat, platform, simulator
 from app.core.config import get_settings
 from app.db.session import SessionLocal, create_all
 from app.models import User
-from app.services import jobs
 from app.services.audit import correlation_id
-from app.services.governance import get_governance
 from app.services.knowledge import vectors
 from app.services.knowledge.ingest import sync_knowledge
 from app.services.retention import purge
-from app.services.rules.registry import get_registry
 from app.services.simulator import config as sim_config
 from app.services.synthetic.seed import reset_demo_data
 
@@ -59,8 +56,6 @@ async def lifespan(_: FastAPI):
     settings = get_settings()
     if settings.allow_real_data or not settings.demo_only:
         raise RuntimeError("This prototype only supports DEMO_ONLY=true and ALLOW_REAL_DATA=false.")
-    get_registry()  # invalid configuration stops startup
-    get_governance()
     sim_config.check()  # the simulator answer key must agree with the KC
     create_all()
     with SessionLocal() as db:
@@ -73,13 +68,11 @@ async def lifespan(_: FastAPI):
             log.info("knowledge files changed: reloaded")
         purge(db)
     if settings.job_worker:
-        jobs.start_worker()
         threading.Thread(target=_index_for_meaning_search, daemon=True).start()  # takes about a minute, once
     yield
-    jobs.stop_worker()
 
 
-app = FastAPI(title="Underwriting Assistant (SYNTHETIC DEMO)", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="KC Trainer and Assistant (SYNTHETIC DEMO)", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins.split(","), allow_credentials=True,
                    allow_methods=["GET", "POST", "PATCH", "DELETE"],
                    allow_headers=["Content-Type", "Authorization", "X-Requested-With", "X-Request-ID"],
@@ -118,8 +111,7 @@ async def request_context(request: Request, call_next):
         correlation_id.reset(token)
 
 
-for r in (auth.router, platform.public, platform.router, applications.router, claims.router, chat.router, guide.router,
-          simulator.router, simulator.kc_router):
+for r in (auth.router, platform.public, platform.router, chat.router, simulator.router, simulator.kc_router):
     app.include_router(r)
 
 

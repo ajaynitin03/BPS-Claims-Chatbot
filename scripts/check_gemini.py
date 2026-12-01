@@ -1,7 +1,7 @@
-"""Live check of the Gemini connection: one model listing and three small requests, paced like the app.
+"""Live check of the Gemini connection: one model listing and one small streamed request, paced like the app.
 
 Run from the project root:  backend\\.venv\\Scripts\\python.exe scripts\\check_gemini.py
-Sends only made-up text. Never prints a key. The three requests count against today's quota.
+Sends only made-up text. Never prints a key. The request counts against today's quota.
 """
 from __future__ import annotations
 
@@ -16,14 +16,10 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.core.config import Settings, get_settings  # noqa: E402
 from app.services.ai.gemini import _default_client_factory, _sanitise  # noqa: E402
 from app.services.ai.service import AIService  # noqa: E402
-from app.services.ai.tasks import AnswerOut, ExtractionOut, SummaryOut  # noqa: E402
 
-NOTE = "The demo folder for synthetic case DEMO-1 is green and holds two made-up documents."
-CHECKS = [
-    ("Question answering", AnswerOut, f"QUESTION: What colour is the demo folder?\nSOURCE [S1]: {NOTE}"),
-    ("Summary", SummaryOut, f"Summarise this note.\n{NOTE}"),
-    ("Document reading", ExtractionOut, f"Extract the fields from this note, quoting the text.\n{NOTE}"),
-]
+NOTE = "Step 7 of the demo article says to rescan the document when the Member Number does not match."
+CHECKS = [("Question answering",
+           f"QUESTION: What does step 7 say to do when the Member Number does not match?\nSOURCE [1]: {NOTE}")]
 
 
 def overriding_variables(env_file: Path) -> list[str]:
@@ -65,16 +61,20 @@ def main(settings: Settings | None = None, client_factory=_default_client_factor
     print(f"OK    Key accepted and {settings.gemini_model} is available.")
 
     failures, last = 0, None
-    for name, schema, prompt in CHECKS:
+    for name, prompt in CHECKS:
         try:
-            resp = ai.provider.generate("Use only the text supplied.", prompt, schema,
-                                        max_calls=settings.gemini_max_calls_per_turn)
+            info: dict = {}
+            turns = [("user", [prompt])]
+            text = "".join(ai.provider.stream("Use only the text supplied. Cite sources like [1].", turns, info,
+                                              max_calls=settings.gemini_max_calls_per_turn))
             now = time.monotonic()
             gap = f", {now - last:.1f}s after the previous one" if last else ""
             last = now
-            schema.model_validate_json(resp.text)
-            via = "" if resp.model == settings.gemini_model else f" via backup {resp.model}"
-            print(f"OK    {name}: valid reply{via} ({resp.input_tokens} tokens in, {resp.output_tokens} out{gap}).")
+            if not text.strip():
+                raise ValueError("the reply was empty")
+            model = info.get("model") or settings.gemini_model
+            via = "" if model == settings.gemini_model else f" via backup {model}"
+            print(f"OK    {name}: got a reply{via} ({len(text)} characters{gap}).")
         except Exception as e:  # every outcome is reported
             failures += 1
             print(f"FAIL  {name}: {_sanitise(str(e), keys)}")

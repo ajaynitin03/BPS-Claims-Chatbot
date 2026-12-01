@@ -6,9 +6,7 @@ import threading
 import pytest
 
 from app.core.config import Settings
-from app.db.session import SessionLocal
-from app.models import Application, Claim
-from app.services.ai.gemini import GeminiProvider, ProviderError
+from app.services.ai.gemini import ProviderError
 from app.services.ai.keys import KeyManager
 from app.services.ai.service import AIService
 from app.services.chat import engine
@@ -37,13 +35,6 @@ def ask(client, h, chat, content, **extra) -> dict:
     assert got[0][0] == "start" and got[-1][0] == "done", [e for e, _ in got]
     streamed = "".join(d["text"] for e, d in got if e == "delta")
     return {**got[-1][1]["message"], "streamed": streamed, "events": got}
-
-
-def case_numbers(status="AWAITING_EVIDENCE"):
-    with SessionLocal() as db:
-        app = db.query(Application).filter(Application.status == status).order_by(Application.id).first()
-        claim = db.query(Claim).order_by(Claim.id).first()
-        return app.application_number, app.applicant.full_name, claim.claim_number
 
 
 class FakeStream:
@@ -195,7 +186,7 @@ def test_search_pin_rename_and_unknown_case(client):
     assert [c["id"] for c in found] == [chat]
     r = client.patch(f"/api/chat/conversations/{chat}", json={"title": "Renamed", "pinned": True}, headers=h)
     assert r.json()["title"] == "Renamed" and r.json()["pinned"] is True
-    assert client.post("/api/chat/conversations", json={"case_ref": "APP-9999-0000"}, headers=h).status_code == 404
+    assert client.post("/api/chat/conversations", json={"case_ref": "APP-9999-0000"}, headers=h).status_code == 422
     assert client.get("/api/chat/starters", headers=h).json()["prompts"]
 
 

@@ -6,7 +6,6 @@ correctly. It does NOT prove Google's service accepts the request; that needs a 
 import importlib.util
 import json
 import threading
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -17,7 +16,32 @@ from app.db.session import SessionLocal
 from app.services.ai.gemini import GeminiProvider, ProviderError, _default_client_factory
 from app.services.ai.keys import AllCredentialsUnavailable, KeyManager
 from app.services.ai.service import AIService
-from app.services.ai.tasks import AnswerOut, ExtractionOut, SummaryOut
+from pydantic import BaseModel
+
+
+class AnswerOut(BaseModel):
+    answer: str
+    citations: list[str]
+    inferences: list[str]
+    insufficient: bool
+
+
+class SummaryOut(BaseModel):
+    headline: str
+    key_facts: list[str]
+    attention_items: list[str]
+    suggested_next_steps: list[str]
+
+
+class FieldOut(BaseModel):
+    name: str
+    value: str
+    evidence_quote: str
+
+
+class ExtractionOut(BaseModel):
+    document_type: str
+    fields: list[FieldOut]
 
 
 class Fake(BaseHTTPRequestHandler):
@@ -137,38 +161,6 @@ def test_service_end_to_end_with_database_usage_logging(client, server):
     assert "a@example.com" not in sent and "[EMAIL]" in sent
 
 
-def test_extraction_quotes_are_checked_against_redacted_text(client, server):
-    """A quote containing a redaction marker is legitimate; an invented quote is not."""
-    from app.services.ai.tasks import ai_extract
-
-    p, km = provider(server)
-    ai = AIService(Settings(_env_file=None, ai_provider="auto"), provider=p, keys=km)
-    Fake.script = [ok({"document_type": "identity_document", "fields": [
-        {"name": "date_of_birth", "value": "[DOB]", "evidence_quote": "Date Of Birth: [DOB]"}]})]
-    with SessionLocal() as db:
-        res = ai_extract(db, ai, "Date Of Birth: 1980-01-02\n", "T-1", 1, "test")
-    assert res.provider == "gemini" and res.validation_status == "valid"
-
-
-def test_live_check_script_runs_paced_requests_and_never_prints_a_key(client, server, tmp_path, capsys):
-    path = Path(__file__).resolve().parents[2] / "scripts" / "check_gemini.py"
-    spec = importlib.util.spec_from_file_location("check_gemini", path)
-    script = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(script)
-    settings = Settings(_env_file=None, ai_provider="auto", gemini_api_key_1="fake-key-one", data_dir=tmp_path,
-                        gemini_min_interval_seconds=0.3)
-    Fake.script = [
-        ok({"answer": "green", "citations": ["S1"], "inferences": [], "insufficient": False}),
-        ok({"headline": "h", "key_facts": [], "attention_items": [], "suggested_next_steps": []}),
-        ok({"document_type": "note", "fields": []}),
-    ]
-    started = time.monotonic()
-    code = script.main(settings, lambda key, t: _default_client_factory(key, t, base_url=server))
-    out = capsys.readouterr().out
-    assert code == 0 and "3 of 3 requests succeeded" in out and "fake-key-one" not in out
-    assert time.monotonic() - started >= 0.6  # two enforced gaps between three requests
-
-
 def chunks(*texts):
     return 200, [{"candidates": [{"content": {"role": "model", "parts": [{"text": t}]}}]} for t in texts]
 
@@ -210,29 +202,14 @@ def test_real_sdk_stream_rate_limit_is_not_hammered(server):
     assert len(Fake.requests) == 1 and km.status()["projects"][0]["cooldown_seconds"] > 0
 
 
-def test_document_references_survive_masking_so_citations_can_be_checked(client, server):
+def test_knowledge_references_survive_masking_so_citations_can_be_checked():
     """Regression: chunk ids were masked as e-mail addresses, so every live knowledge answer was rejected."""
     from app.services.ai import safety
-    from app.services.ai.tasks import answer_question
-    from app.services.rules.registry import load_registry
 
-    kept, _ = safety.redact("[KB-RENT-001@1.1#02] and KB-GLOS-001@1.0#03")
-    assert kept == "[KB-RENT-001@1.1#02] and KB-GLOS-001@1.0#03"
+    kept, _ = safety.redact("[KC-VPP-NAR-001@1.0#02] and KC-VPP-NAR-001@1.0#03")
+    assert kept == "[KC-VPP-NAR-001@1.0#02] and KC-VPP-NAR-001@1.0#03"
     masked, counts = safety.redact("jo.o+x@mail.example.co.uk, a@b.io and demo@example.test.")
     assert "@" not in masked and counts["EMAIL"] == 3
-
-    p, km = provider(server)
-    ai = AIService(Settings(_env_file=None, ai_provider="auto"), provider=p, keys=km)
-    question = "What is the maximum personal property limit for renters insurance?"
-    with SessionLocal() as db:
-        offline = answer_question(db, AIService(Settings(_env_file=None, ai_provider="mock")), load_registry(), question)
-        cited = offline["citations"][0]
-        assert "@" in cited
-        Fake.script = [ok({"answer": f"Up to $75,000 [{cited}].", "citations": [cited], "inferences": [],
-                           "insufficient": False})]
-        answer = answer_question(db, ai, load_registry(), question)
-    assert answer["provider"] == "gemini" and answer["citations"] == [cited]
-    assert cited in json.dumps(Fake.requests[0]["body"])
 
 
 def test_real_sdk_whole_reply_comes_from_the_backup_model_in_one_piece(server):
@@ -244,3 +221,15 @@ def test_real_sdk_whole_reply_comes_from_the_backup_model_in_one_piece(server):
     assert list(p.stream("s", [("user", ["q"])], {}, max_calls=1, whole=True)) == ["all of it"]
     path = Fake.requests[0]["path"]
     assert "gemini-3.1-flash-lite:generateContent" in path and "stream" not in path
+
+
+def test_live_check_script_makes_one_paced_request_and_never_prints_a_key(client, server, tmp_path, capsys):
+    path = Path(__file__).resolve().parents[2] / "scripts" / "check_gemini.py"
+    spec = importlib.util.spec_from_file_location("check_gemini", path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    settings = Settings(_env_file=None, ai_provider="auto", gemini_api_key_1="fake-key-one", data_dir=tmp_path)
+    Fake.script = [chunks("Rescan the document [1].")]
+    code = script.main(settings, lambda key, t: _default_client_factory(key, t, base_url=server))
+    out = capsys.readouterr().out
+    assert code == 0 and "1 of 1 requests succeeded" in out and "fake-key-one" not in out

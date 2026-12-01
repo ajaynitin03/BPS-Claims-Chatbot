@@ -1,11 +1,10 @@
 import { ClipboardEvent, DragEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { Attachment, Conversation, Message, streamReply } from "../components/assistant/chat";
-import Checklist from "../components/assistant/Checklist";
 import { Icon } from "../components/assistant/Icon";
 import MessageView from "../components/assistant/MessageView";
-import { Aurora, CountUp } from "../components/ui";
+import { Aurora } from "../components/ui";
 import "../styles/assistant.css";
 
 const ATTEST_KEY = "assistant-synthetic-confirmed";
@@ -29,9 +28,7 @@ type Props = { user: any; theme: string; onToggleTheme: () => void; palette: str
 export default function Assistant({ user, theme, onToggleTheme, palette, onNextPalette }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
   const chatId = Number(location.pathname.split("/")[2]) || null;
-  const caseRef = chatId ? null : params.get("case");
 
   const [list, setList] = useState<Conversation[]>([]);
   const [search, setSearch] = useState("");
@@ -49,18 +46,6 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
   const [dragging, setDragging] = useState(false);
   const [starters, setStarters] = useState<{ prompts: string[]; mode: string; model: string } | null>(null);
   const [renaming, setRenaming] = useState<{ id: number; title: string } | null>(null);
-  const [today, setToday] = useState<{ key: string; title: string; tone: string; count: number; lines: string[]; question: string }[]>([]);
-
-  const sheetKey = `assistant-checklist-${user.username}`;
-  const [sheetId, setSheetId] = useState<number | null>(() => { try { return Number(localStorage.getItem(sheetKey)) || null; } catch { return null; } });
-  const [guide, setGuide] = useState(() => window.innerWidth >= 1200); // open by default on a wide second screen
-  const chooseSheet = useCallback((id: number | null) => {
-    setSheetId(id);
-    try { id ? localStorage.setItem(sheetKey, String(id)) : localStorage.removeItem(sheetKey); } catch { /* private window */ }
-  }, [sheetKey]);
-
-  const [sheetStamp, setSheetStamp] = useState(0);
-  const sheetChanged = useCallback(() => setSheetStamp((n) => n + 1), []);
 
   const shown = useRef<number | null>(null); // which chat the message list belongs to
   const thread = useRef<HTMLDivElement>(null);
@@ -73,8 +58,6 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
   }, [search]);
   useEffect(() => { const t = setTimeout(refresh, search ? 250 : 0); return () => clearTimeout(t); }, [refresh, search]);
   useEffect(() => { api("/chat/starters").then(setStarters).catch(() => {}); }, []);
-  // refreshed whenever the welcome screen is shown or a checklist changes
-  useEffect(() => { if (!chatId) api("/attention").then((r) => setToday(r.groups)).catch(() => {}); }, [chatId, sheetStamp]);
 
   useEffect(() => {
     setPanel(null);
@@ -102,7 +85,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
   /** The chat is only created when there is something to put in it. */
   async function ensureChat(): Promise<number> {
     if (shown.current) return shown.current;
-    const created: Conversation = await api("/chat/conversations", { method: "POST", json: caseRef ? { case_ref: caseRef } : {} });
+    const created: Conversation = await api("/chat/conversations", { method: "POST", json: {} });
     shown.current = created.id;
     setCurrent(created);
     navigate(`/assistant/${created.id}`, { replace: true });
@@ -127,7 +110,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
             setCurrent(data.conversation);
             setMessages((all) => [...keep(all), data.user_message, {
               id: reply, role: "assistant", content: "", status: "streaming", sources: [], attachments: [], suggestions: [],
-              action: null, provider: null, model: null, notice: null, feedback: null,
+              provider: null, model: null, notice: null, feedback: null,
             }]);
           }
           refresh();
@@ -154,7 +137,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
       const chat = await ensureChat();
       if (!editOf) { setText(""); setFiles([]); }
       await run(chat, `/chat/conversations/${chat}/messages`,
-        { content: message, attachment_ids: attachments.map((a) => a.id), edit_message_id: editOf?.id ?? null, worksheet_id: sheetId },
+        { content: message, attachment_ids: attachments.map((a) => a.id), edit_message_id: editOf?.id ?? null },
         (all) => (editOf ? all.filter((m) => m.id < editOf.id) : all));
     } catch (e) {
       setError((e as Error).message);
@@ -222,22 +205,18 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
 
   const changed = useCallback((updated: Message) => setMessages((all) => all.map((m) => (m.id === updated.id && m.role === updated.role ? updated : m))), []);
   const cite = useCallback((message: number, n: number) => setPanel({ message, n }), []);
-  const showGuide = guide && !panel;
 
   const busy = replying !== null;
   const panelSources = messages.find((m) => m.id === panel?.message && m.role === "assistant")?.sources ?? [];
   const hour = new Date().getHours();
   const greeting = `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${user.display_name.split(" ")[0]}.`;
-  const aboutCase = current?.case_ref ?? caseRef;
-  const prompts = aboutCase
-    ? [`Why is ${aboutCase} in its current status?`, `What is missing on ${aboutCase}?`, `Summarise ${aboutCase}`, `Draft an email requesting the missing documents for ${aboutCase}`]
-    : starters?.prompts ?? [];
+  const prompts = starters?.prompts ?? [];
 
   return (
-    <div className={`asst${panel || guide ? " with-panel" : ""}${drawer ? " drawer-open" : ""}`}>
+    <div className={`asst${panel ? " with-panel" : ""}${drawer ? " drawer-open" : ""}`}>
       <aside className="side" aria-label="Chats">
         <div className="side-head">
-          <span className="wordmark">Underwriting Assistant</span>
+          <span className="wordmark">KC Assistant</span>
           <button type="button" className="icon only-narrow" onClick={() => setDrawer(false)} aria-label="Close chat list"><Icon name="close" /></button>
         </div>
         <button type="button" className="new" onClick={() => { shown.current = -1; navigate("/assistant"); }}><Icon name="plus" />New chat</button>
@@ -270,7 +249,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
           {!list.length && <p className="empty-list">{search ? "No chats match." : "Your chats will appear here."}</p>}
         </nav>
         <div className="side-foot">
-          <Link to="/"><Icon name="back" />Back to workbench</Link>
+          <Link to="/"><Icon name="back" />Back to the app</Link>
           <button type="button" onClick={onToggleTheme}><Icon name={theme === "dark" ? "sun" : "moon"} />{theme === "dark" ? "Light" : "Dark"}</button>
           <button type="button" onClick={onNextPalette}><span className="swatch" aria-hidden />Colours: {palette}</button>
           <span>{user.display_name} · {user.role}</span>
@@ -284,7 +263,6 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
         <header className="top">
           <button type="button" className="icon only-narrow" onClick={() => setDrawer(true)} aria-label="Open chat list"><Icon name="menu" /></button>
           <h1>{current?.title ?? "New chat"}</h1>
-          {aboutCase && <Link className="case-chip" to={`/${aboutCase.startsWith("CLM") ? "claims" : "applications"}/${aboutCase}`}>{aboutCase}</Link>}
           {starters && <span className={`mode${starters.mode === "gemini" ? " live" : ""}`}>{starters.mode === "gemini" ? "Gemini" : "Offline mode"}</span>}
         </header>
 
@@ -294,19 +272,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
               <div className="welcome">
                 <Aurora />
                 <h2>{greeting}</h2>
-                <p>{aboutCase ? `Ask anything about ${aboutCase}.` : "Stuck on a step? Ask me and I will walk you through it. No question is too basic."}</p>
-                {!aboutCase && today.length > 0 && (
-                  <section className="today" aria-label="Needs attention today">
-                    <h3>Needs attention today</h3>
-                    <div className="today-grid">
-                      {today.map((g, i) => (
-                        <button type="button" key={g.key} className={`today-card t-${g.tone}`} style={{ animationDelay: `${i * 50}ms` }} onClick={() => send(g.question)}>
-                          <strong><CountUp value={g.count} /></strong><span>{g.title}</span><small>{g.lines[0] ?? "Nothing right now"}</small>
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                )}
+                <p>Stuck on a step? Ask me and I will walk you through it, straight from the Knowledge Center. No question is too basic.</p>
                 <div className="starters">{prompts.map((p, i) => <button type="button" key={p} style={{ animationDelay: `${i * 50}ms` }} onClick={() => send(p)}>{p}</button>)}</div>
               </div>
             )}
@@ -339,7 +305,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
                   {uploading > 0 && <span className="file-chip loading">Reading file…</span>}
                 </div>
               )}
-              <textarea ref={input} rows={1} value={text} maxLength={8000} placeholder="Ask about any step or case" aria-label="Message"
+              <textarea ref={input} rows={1} value={text} maxLength={8000} placeholder="Ask about any step in a KC" aria-label="Message"
                 onChange={(e) => setText(e.target.value)} onPaste={onPaste}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />
               <div className="composer-bar">
@@ -352,17 +318,11 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
                   : <button type="submit" className="go" disabled={(!text.trim() && !files.length) || uploading > 0} aria-label="Send" title="Send"><Icon name="send" /></button>}
               </div>
             </form>
-            <p className="disclaimer">Synthetic demonstration data — not actual USSA policy or underwriting rules. Replies can be wrong; check the sources.</p>
+            <p className="disclaimer">Synthetic demonstration data — not actual USSA policy or underwriting rules. Replies can be wrong; check the KC.</p>
           </div>
         </div>
         {dragging && <div className="drop-hint">Drop files to attach</div>}
       </main>
-
-      {showGuide && (
-        <Checklist userKey={user.username} sheetId={sheetId} onSheet={chooseSheet} caseHint={aboutCase} onClose={() => setGuide(false)}
-          onChanged={sheetChanged}
-          onAsk={(q) => { if (window.innerWidth < 1100) setGuide(false); send(q); }} />
-      )}
 
       {panel && (
         <aside className="sources" aria-label="Sources">
@@ -372,7 +332,7 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
               <section key={s.n} className={s.n === panel.n ? "chosen" : ""} ref={(el) => { if (el && s.n === panel.n) el.scrollIntoView({ block: "nearest" }); }}>
                 <div className="source-title"><b>{s.n}</b><div><strong>{s.title}</strong><span>{s.section}{s.cited ? " · cited" : ""}</span></div></div>
                 <p>{s.text}</p>
-                {s.link && <Link to={s.link}>Open in workbench</Link>}
+                {s.link && <Link to={s.link}>Open in the knowledge library</Link>}
               </section>
             ))}
           </div>

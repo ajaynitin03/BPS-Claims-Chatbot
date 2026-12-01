@@ -1,9 +1,8 @@
 import { memo, useState } from "react";
-import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api } from "../../api";
-import { Action, linkCitations, Message } from "./chat";
+import { linkCitations, Message } from "./chat";
 import { Icon } from "./Icon";
 
 const Markdown = memo(({ text, onCite }: { text: string; onCite: (n: number) => void }) => (
@@ -15,38 +14,6 @@ const Markdown = memo(({ text, onCite }: { text: string; onCite: (n: number) => 
     table: ({ children }) => <div className="md-table"><table>{children}</table></div>,
   }}>{text}</ReactMarkdown>
 ));
-
-function ActionCard({ action, messageId, onChanged }: { action: Action; messageId: number; onChanged: (m: Message) => void }) {
-  const [state, setState] = useState<"idle" | "busy" | "hidden">("idle");
-  const [error, setError] = useState<string | null>(null);
-  if (state === "hidden") return null;
-  async function confirm() {
-    setState("busy");
-    setError(null);
-    try {
-      await api(`/applications/${action.application_number}/review`, { method: "POST", json: { action: "request_information", reason_code: "R07", comment: "Requested from the assistant" } });
-      onChanged(await api(`/chat/messages/${messageId}`, { method: "PATCH", json: { action_done: true } }));
-    } catch (e) {
-      setError((e as Error).message);
-    }
-    setState("idle");
-  }
-  return (
-    <div className="action-card">
-      <b>{action.done ? "Evidence request recorded" : "Record an evidence request?"}</b>
-      <span>{action.application_number} · {action.applicant}</span>
-      <ul>{action.items.map((item) => <li key={item}>{item}</li>)}</ul>
-      {action.done
-        ? <Link to={`/applications/${action.application_number}`}>Open the application</Link>
-        : <div className="action-buttons">
-            <button type="button" className="solid" disabled={state === "busy"} onClick={confirm}>{state === "busy" ? "Recording…" : "Confirm request"}</button>
-            <button type="button" onClick={() => setState("hidden")}>Not now</button>
-          </div>}
-      {!action.done && <small>Nothing is sent to anyone. The request is recorded on the case with a due date.</small>}
-      {error && <p className="err" role="alert">{error}</p>}
-    </div>
-  );
-}
 
 type Props = {
   message: Message; last: boolean; busy: boolean;
@@ -94,7 +61,7 @@ export default function MessageView({ message: m, last, busy, onCite, onRegenera
   }
   return (
     <article className="msg assistant" aria-busy={streaming}>
-      <div className="mark" aria-hidden>U</div>
+      <div className="mark" aria-hidden>K</div>
       <div className="body">
         {lookups.length > 0 && <div className="lookups">Looked up {lookups.join(" · ")}</div>}
         {streaming && !m.content && <div className="thinking" role="status"><i /><i /><i /><span>{m.waiting ?? "Thinking"}</span></div>}
@@ -102,7 +69,6 @@ export default function MessageView({ message: m, last, busy, onCite, onRegenera
         {m.status === "stopped" && <div className="note">You stopped this reply.</div>}
         {m.status === "error" && <div className="note">{m.notice}</div>}
         {m.notice && m.status !== "error" && <div className="note">{m.notice}</div>}
-        {!streaming && m.action && <ActionCard action={m.action} messageId={m.id} onChanged={onChanged} />}
         {!streaming && (
           <div className="tools">
             <button type="button" title="Copy" onClick={async () => { await navigator.clipboard.writeText(m.content); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><Icon name={copied ? "check" : "copy"} /><span className="sr-only">Copy reply</span></button>

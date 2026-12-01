@@ -4,7 +4,6 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -29,8 +28,6 @@ class Settings(BaseSettings):
     data_dir: Path = PROJECT_ROOT / "data"
     configuration_dir: Path = PROJECT_ROOT / "configuration"
     knowledge_dir: Path = PROJECT_ROOT / "knowledge_base"
-    synthetic_dir: Path = PROJECT_ROOT / "synthetic_data"
-    synthetic_seed: int = 20261127
 
     # AI provider: auto (Gemini if keys present, local fallback otherwise) | gemini | mock
     ai_provider: str = "auto"
@@ -70,7 +67,9 @@ class Settings(BaseSettings):
     demo_password: str = "Synthetic-Demo-2026"
     demo_quick_login: bool = True
     session_hours: int = 12
-    job_worker: bool = True
+    job_worker: bool = True  # background work after start: builds the meaning index for search
+    ai_raw_output_days: int = 30
+    api_usage_log_days: int = 90
     api_rate_limit_per_minute: int = 30  # AI endpoints, per client
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 

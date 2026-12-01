@@ -27,8 +27,7 @@ class QuickLoginIn(BaseModel):
 
 
 def user_info(u: User) -> dict:
-    return {"username": u.username, "display_name": u.display_name, "role": u.role,
-            "authority_level": u.authority_level}
+    return {"username": u.username, "display_name": u.display_name, "role": u.role}
 
 
 def set_cookie(response: Response, token: str) -> None:

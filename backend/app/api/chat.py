@@ -15,18 +15,17 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api import serializers as ser
-from app.api.applications import read_upload, validate_upload
 from app.api.deps import ai_rate_limit, current_user
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.models import Application, ChatAttachment, ChatMessage, Claim, Conversation, User, Worksheet, utcnow
+from app.models import ChatAttachment, ChatMessage, Conversation, User, utcnow
 from app.schemas.api import ChatCreate, ChatFeedback, ChatSend, ChatUpdate
 from app.services.ai import safety
 from app.services.ai.service import get_ai_service
 from app.services.chat import engine
-from app.services.documents.intake import safe_filename
 from app.services.documents.ocr import ocr_image
 from app.services.documents.scan import MalwareDetected, ScanUnavailable, scan_bytes
+from app.services.documents.upload import read_upload, safe_filename, validate_upload
 
 router = APIRouter(prefix="/api/chat", dependencies=[Depends(current_user)])
 
@@ -51,7 +50,7 @@ def _owned_message(db: Session, message_id: int, user: User) -> ChatMessage:
 
 
 def _conversation(c: Conversation) -> dict:
-    return {"id": c.id, "title": c.title, "pinned": c.pinned, "case_ref": c.case_ref,
+    return {"id": c.id, "title": c.title, "pinned": c.pinned,
             "created_at": ser.iso(c.created_at), "updated_at": ser.iso(c.updated_at)}
 
 
@@ -60,7 +59,7 @@ def _message(m: ChatMessage) -> dict:
     if status == "streaming" and m.id not in engine.ACTIVE:
         status = "stopped"  # the server restarted while this was being written
     return {"id": m.id, "role": m.role, "content": m.content, "status": status, "sources": m.sources,
-            "attachments": m.attachments, "suggestions": m.suggestions, "action": m.action, "provider": m.provider,
+            "attachments": m.attachments, "suggestions": m.suggestions, "provider": m.provider,
             "model": m.model, "notice": m.notice, "feedback": m.feedback, "created_at": ser.iso(m.created_at)}
 
 
@@ -89,14 +88,8 @@ def conversations(q: str = Query("", max_length=80), db: Session = Depends(get_d
 
 
 @router.post("/conversations", status_code=201)
-def create(body: ChatCreate, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    if body.case_ref:
-        found = (db.scalar(select(Application.id).where(Application.application_number == body.case_ref))
-                 or db.scalar(select(Claim.id).where(Claim.claim_number == body.case_ref)))
-        if not found:
-            raise HTTPException(404, "Case not found")
-    c = Conversation(owner=user.username, case_ref=body.case_ref,
-                     title=f"About {body.case_ref}" if body.case_ref else "New chat")
+def create(body: ChatCreate | None = None, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    c = Conversation(owner=user.username, title="New chat")
     db.add(c)
     db.commit()
     return _conversation(c)
@@ -137,7 +130,7 @@ def starters():
     prompts = ["How do I process a VPP non automatic renewal?", "What do I do in step 14?",
                "The Member Number in the document does not match the account. What do I do?",
                "What do I do if the addresses do not match?", "What happens if EWL shows a system error?",
-               "Which system do I use to check the fire department distance?"]
+               "What do I do after I submit the renewal?"]
     return {"prompts": prompts, "mode": get_ai_service().status()["mode"],
             "model": get_ai_service().status()["model"]}
 
@@ -207,15 +200,10 @@ def send(conversation_id: int, body: ChatSend, db: Session = Depends(get_db), us
         if target is None:
             raise HTTPException(404, "Message not found")
         _delete_from(db, c, target.id)
-    if body.worksheet_id is not None:
-        sheet = db.get(Worksheet, body.worksheet_id)
-        if sheet is None or sheet.owner != user.username:
-            raise HTTPException(404, "Checklist not found")
-    c.worksheet_id = body.worksheet_id
     message = ChatMessage(conversation_id=c.id, role="user", content=body.content,
                           attachments=[_attachment(files[i]) for i in body.attachment_ids])
     db.add(message)
-    if c.title == "New chat" or (c.case_ref and c.title == f"About {c.case_ref}" and body.content):
+    if c.title == "New chat":
         title = " ".join(body.content.split()) or files[body.attachment_ids[0]].filename
         c.title = title if len(title) <= 60 else title[:57].rstrip() + "…"
     db.commit()
@@ -254,8 +242,6 @@ def feedback(message_id: int, body: ChatFeedback, db: Session = Depends(get_db),
         raise HTTPException(409, "Only replies can be rated.")
     if "feedback" in body.model_fields_set:
         m.feedback = body.feedback
-    if body.action_done and m.action:
-        m.action = {**m.action, "done": True}
     db.commit()
     return _message(m)
 

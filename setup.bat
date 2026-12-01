@@ -1,6 +1,6 @@
 @echo off
 rem First-time setup: installs everything and builds the screens. Safe to run again.
-title Underwriting Assistant - setup
+title KC Trainer and Assistant - setup
 cd /d "%~dp0"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1" -Setup
 if errorlevel 1 (

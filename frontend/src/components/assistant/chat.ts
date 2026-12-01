@@ -1,13 +1,12 @@
 /** Types and the streaming request for the assistant. */
 export type Source = { n: number; kind: string; title: string; section: string; text: string; cited?: boolean; link?: string };
 export type Attachment = { id: number; name: string; kind: "text" | "image"; size: number };
-export type Action = { type: string; application_number: string; applicant: string; items: string[]; done?: boolean };
 export type Message = {
   id: number; role: "user" | "assistant"; content: string; status: string; sources: Source[]; attachments: Attachment[];
-  suggestions: string[]; action: Action | null; provider: string | null; model: string | null; notice: string | null;
+  suggestions: string[]; provider: string | null; model: string | null; notice: string | null;
   feedback: "up" | "down" | null; waiting?: string;
 };
-export type Conversation = { id: number; title: string; pinned: boolean; case_ref: string | null; updated_at: string };
+export type Conversation = { id: number; title: string; pinned: boolean; updated_at: string };
 
 /** POSTs and reads server-sent events until the reply is complete. */
 export async function streamReply(path: string, body: unknown, onEvent: (event: string, data: any) => void): Promise<void> {

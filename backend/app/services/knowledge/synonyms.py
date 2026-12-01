@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 _GROUPS = [
-    "car vehicle auto motor motorbike", "stolen theft stole nicked burglary burgled broke",
-    "tenant renter lessee", "house home dwelling property", "flat apartment unit",
-    "excess deductible", "die died death passed deceased", "paper papers paperwork document documents",
-    "licence license", "windscreen windshield glass", "pay paid payment payout settlement",
-    "owner landlord", "hotel accommodation lodging", "unliveable uninhabitable",
-    "hurt injured injury injuries", "police officer", "pipe leak burst water", "money benefit beneficiary",
-    "quick fast express", "blurry illegible unreadable legible", "senior referral referred underwriter",
-    "broken damaged damage wrecked", "send submit provide upload", "late overdue deadline window follow",
+    "error errors problem issue failure fails failed glitch interruption interruptions pauses stuck",
+    "close closed complete completed finish finished finalise done", "check verify review confirm validate revalidate",
+    "compare match matches matching mismatch differs different", "address location", "letter correspondence notice",
+    "rescan rescanned rescanning rescans rescanning reindex", "ticket incident request raise",
+    "renew renewal renewals renewed", "policy coverage", "member customer policyholder insured",
+    "send submit provide upload", "open launch access go", "rate rating rates quote quoting",
+    "paper papers paperwork document documents attachment", "late overdue deadline",
 ]
 
 SYNONYMS: dict[str, set[str]] = {}

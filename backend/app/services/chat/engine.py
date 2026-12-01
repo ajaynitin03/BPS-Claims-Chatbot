@@ -23,7 +23,6 @@ from app.services.ai.keys import AllCredentialsUnavailable
 from app.services.ai.service import LOCAL_MODEL, AIService, get_ai_service
 from app.services.audit import audit
 from app.services.chat.context import Context, build_context, render_sources
-from app.services.rules.registry import get_registry
 
 log = logging.getLogger("copilot")
 PROMPT_VERSION = "chat-2026-12-01.kc1"
@@ -80,9 +79,6 @@ def build_prompt(ctx: Context, history: list[ChatMessage], message: ChatMessage)
     parts: list = []
     if ctx.sources:
         parts.append(safety.redact(f"SOURCES for this turn:\n{render_sources(ctx.sources)}")[0])
-    if ctx.action:
-        parts.append(f"NOTE: a button to record an evidence request for {ctx.action['application_number']} is shown "
-                     "below your reply. The person must press it; nothing has been sent.")
     parts.append(safety.redact(message.content or "Please look at the attached file.")[0])
     images = 0
     if settings.chat_send_images:
@@ -129,28 +125,20 @@ def tidy(text: str, question: str) -> str:
     return text
 
 
-def _bullets(source: dict) -> str:
-    if source["kind"] == "knowledge":
-        sentences = [x.strip(" -|") for x in re.split(r"(?<=[.!?])\s+|\n+", safety.neutralise(source["text"])[0])
-                     if len(x.strip()) > 25 and not x.startswith(("|", "#", ">"))]
-        return " ".join(sentences[:3]) or source["text"][:300]
-    lines = [x for x in source["text"].splitlines() if x.strip() and not x.rstrip().endswith(": none")]
-    shown = 24 if source["kind"] == "lookup" else 8
-    return "\n".join(f"- {x.strip()}" for x in lines[:shown]) or "- Nothing outstanding."
+_STEP_PREFIX = re.compile(r"^(KC-[\w-]+ )?Step \d+: ")
 
 
 def local_reply(ctx: Context, question: str) -> str:
     """Offline answer built only from what was looked up, so nothing can be invented."""
-    if ctx.sources:
-        chosen = [s for s in ctx.sources if s["kind"] != "knowledge"][:4] or ctx.sources[:2]
-        if any(s["kind"] == "kc" for s in chosen):
-            kcs = [s for s in chosen if s["kind"] == "kc"][:4]
-            return "From the Knowledge Center:\n\n" + "\n\n".join(
-                f"**{s['title']}, {s['section']}** [{s['n']}]\n\n{re.sub(r'^(KC-[\w-]+ )?Step \d+: ', '', s['text'])}" for s in kcs)
-        if any(s["kind"] == "step" for s in chosen):
-            return "\n\n".join(f"**{s['title']}** [{s['n']}]\n\n{s['text']}" for s in chosen)
-        blocks = [f"**{s['title']}: {s['section']}** [{s['n']}]\n\n{_bullets(s)}" for s in chosen]
-        return "Here is what I found in the workspace.\n\n" + "\n\n".join(blocks)
+    kcs = [s for s in ctx.sources if s["kind"] == "kc"][:4]
+    if kcs:
+        return "From the Knowledge Center:\n\n" + "\n\n".join(
+            f"**{s['title']}, {s['section']}** [{s['n']}]\n\n{_STEP_PREFIX.sub('', s['text'])}"
+            for s in kcs)
+    files = [s for s in ctx.sources if s["kind"] == "attachment"][:2]
+    if files:
+        return "Here is what I read in your file.\n\n" + "\n\n".join(
+            f"**{s['title']}** [{s['n']}]\n\n{s['text'][:600]}" for s in files)
     if re.match(r"(?i)\s*(hi|hello|hey|good (morning|afternoon|evening)|thanks|thank you)\b", question):
         return ("Hello. I can explain how to process a work item from the Knowledge Center. "
                 "Try \"What do I do if the Member Number does not match?\"")
@@ -208,7 +196,7 @@ def _run(db: Session, message_id: int, emit: Emit, cancel: threading.Event) -> N
     started = time.perf_counter()
 
     # a model can judge whether passages answer the question; the offline reply cannot, so it needs the strict gate
-    ctx = build_context(db, get_registry(), conversation, history, message,
+    ctx = build_context(db, conversation, history, message,
                         gate="broad" if ai.provider is not None else "strict")
     reply.sources = ctx.sources
     db.commit()
@@ -235,14 +223,13 @@ def _run(db: Session, message_id: int, emit: Emit, cancel: threading.Event) -> N
     reply.status = status
     reply.sources = [{**s, "cited": s["n"] in cited} for s in ctx.sources]
     reply.suggestions = ctx.suggestions
-    reply.action = ctx.action
     reply.provider = None if stopped_empty else provider
     reply.model = None if stopped_empty else (model or ai.settings.gemini_model) if provider == "gemini" else LOCAL_MODEL
     reply.notice = notice
     conversation.updated_at = utcnow()
 
-    refs = [s.get("case_ref") or (f"{s['kc_id']}#step{s['step']}" if s.get("kc_id") and s.get("step") else None)
-            or s.get("kc_id") or s.get("doc_id") or s["title"] for s in ctx.sources]
+    refs = [(f"{s['kc_id']}#step{s['step']}" if s.get("kc_id") and s.get("step") else None)
+            or s.get("kc_id") or s["title"] for s in ctx.sources]
     run = AIRun(task="chat", provider=provider, model=reply.model or LOCAL_MODEL, prompt_version=PROMPT_VERSION,
                 input_hash=hashlib.sha256(message.content.encode()).hexdigest(), retrieved_refs=refs,
                 output=None,  # the text lives in the chat, which its owner can delete

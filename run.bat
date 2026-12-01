@@ -1,6 +1,6 @@
 @echo off
 rem Starts the app and opens it. Keep this window open while you use it.
-title Underwriting Assistant
+title KC Trainer and Assistant
 cd /d "%~dp0"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1" %*
 if errorlevel 1 (
