@@ -59,7 +59,8 @@ def knowledge_list(db: Session = Depends(get_db)):
     docs = db.scalars(select(KnowledgeDocument).order_by(KnowledgeDocument.doc_id)).all()
     return [{"doc_id": d.doc_id, "version": d.version, "title": d.title, "product_line": d.product_line,
              "doc_type": d.doc_type, "source_type": d.source_type, "status": d.status,
-             "effective_date": ser.iso(d.effective_date), "synthetic": d.is_synthetic, "chunks": len(d.chunks)}
+             "effective_date": ser.iso(d.effective_date), "synthetic": d.is_synthetic, "chunks": len(d.chunks),
+             "structured": d.path.endswith(".kc.yaml")}
             for d in docs]
 
 

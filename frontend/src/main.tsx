@@ -1,6 +1,7 @@
 import "@fontsource-variable/source-serif-4";
 import "@fontsource-variable/source-sans-3";
 import "./styles/app.css";
+import "./styles/features.css";
 import { Component, ReactNode, StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -10,6 +11,7 @@ import { AppContext, ErrorNote } from "./components/ui";
 import Assistant from "./pages/Assistant";
 import Audit from "./pages/Audit";
 import Knowledge from "./pages/Knowledge";
+import Oversight from "./pages/Oversight";
 import Simulator, { SimResult, SimRun } from "./pages/Simulator";
 import SignIn from "./pages/SignIn";
 
@@ -17,6 +19,7 @@ const SIMULATOR_ROLES = ["trainee", "supervisor", "admin"];
 const navFor = (role: string): [string, string][] => [
   ...(SIMULATOR_ROLES.includes(role) ? [["/simulator", "Simulator"] as [string, string]] : []),
   ["/assistant", "Assistant"], ["/knowledge", "Knowledge Center"],
+  ...(role === "supervisor" || role === "admin" ? [["/team", "Team"] as [string, string]] : []),
   ...(role === "trainee" ? [] : [["/audit", "Audit log"] as [string, string]]),
 ];
 
@@ -99,6 +102,7 @@ function App() {
                     <Route path="/simulator" element={<Simulator />} />
                     <Route path="/simulator/:ref/result" element={<SimResult />} />
                     <Route path="/knowledge" element={<Knowledge />} />
+                    <Route path="/team" element={user.role === "supervisor" || user.role === "admin" ? <Oversight /> : <Navigate to="/" replace />} />
                     <Route path="/audit" element={<Audit />} />
                     <Route path="*" element={<div className="empty">This page does not exist.</div>} />
                   </Routes>

@@ -383,7 +383,9 @@ def test_drills_never_send_the_answer_and_mark_choices(client):
 
 
 def test_dashboard_for_supervisors_only_with_missed_steps_and_csv(client):
-    play(client, scenario="no_active_policy", mode="test", perfect=False)
+    h, r = start(client, scenario="no_active_policy", mode="test")
+    act(client, h, r.json()["ref"], "worklist.open")  # skips "Open EWL"
+    client.post(f"/api/sim/sessions/{r.json()['ref']}/finish", headers=h)
     play(client, scenario="no_active_policy", mode="practice")
     assert client.get("/api/sim/dashboard", headers=headers("trainee.demo")).status_code == 403
     sup = headers("supervisor.demo")

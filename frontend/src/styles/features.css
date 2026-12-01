@@ -1,0 +1,74 @@
+/* Progress path, drills, replay, team dashboard, step walker, KC import and diff. Same palette as the rest. */
+
+/* learning path */
+.path { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.stage { font: 600 12px/1.5 var(--font); padding: 1px 9px; border-radius: 20px; border: 1px solid var(--line-strong); color: var(--text-3); background: var(--surface); white-space: nowrap; }
+.stage.tried { color: var(--warn); border-color: #e3c987; background: var(--warn-wash); }
+.stage.done { color: var(--ok); border-color: #a9d1b8; background: var(--ok-wash); }
+.stage.next { box-shadow: 0 0 0 2px var(--brass-soft); }
+.assigned { list-style: none; margin: 0; padding: 0; }
+.assigned li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.assigned li:first-child { border-top: 0; }
+
+/* timer */
+.timer { font: 600 14px var(--mono); padding: 3px 10px; border: 1px solid var(--navy-line); border-radius: var(--radius); color: #fff; font-variant-numeric: tabular-nums; }
+.timer small { font: 400 12px var(--font); color: var(--rail-dim); }
+.timer.over { border-color: var(--brass-soft); color: var(--brass-soft); }
+
+/* drills */
+.drill { animation: settle .35s var(--ease) both; }
+.drill-q { font: 500 18px/1.4 var(--serif); color: var(--navy); margin-bottom: 6px; }
+.drill-options { display: grid; gap: 8px; margin: 14px 0; }
+.drill-option { height: auto; min-height: 40px; padding: 10px 14px; justify-content: flex-start; text-align: left; white-space: normal; font-weight: 400; line-height: 1.4; }
+.drill-option.pending { border-color: var(--navy); }
+.drill-option.right { border-color: var(--ok); background: var(--ok-wash); }
+.drill-option.right::after { content: "  ✓ right answer"; color: var(--ok); font-weight: 600; margin-left: auto; padding-left: 12px; white-space: nowrap; }
+.drill-option.wrong { border-color: var(--bad); background: var(--bad-wash); }
+.drill-option.wrong::after { content: "  ✗ your answer"; color: var(--bad); font-weight: 600; margin-left: auto; padding-left: 12px; white-space: nowrap; }
+
+/* replay */
+.timeline { list-style: none; margin: 0 0 16px; padding: 0 0 0 4px; border-left: 2px solid var(--line); }
+.timeline li { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 7px 0 7px 12px; position: relative; }
+.timeline li::before { content: ""; position: absolute; left: -7px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line-strong); }
+.timeline .t-correct::before { border-color: var(--ok); } .timeline .t-incorrect::before, .timeline .t-outside::before { border-color: var(--bad); } .timeline .t-partial::before { border-color: var(--warn); }
+.t-time { color: var(--text-3); font-size: 12px; padding-top: 2px; }
+
+/* team dashboard */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--brass); border-radius: 8px; padding: 14px 18px; }
+.stat b { display: block; font: 500 34px/1.1 var(--serif); color: var(--navy); }
+.stat span { font-size: 13px; color: var(--text-3); }
+.meter { position: relative; min-width: 120px; height: 22px; background: var(--hover); border-radius: 4px; overflow: hidden; }
+.meter i { position: absolute; inset: 0 auto 0 0; background: #cfe3d7; transition: width .6s var(--ease); }
+.meter span { position: relative; padding-left: 8px; line-height: 22px; font-size: 12px; }
+.assign { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+.assign fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px 8px; display: flex; gap: 14px; flex-wrap: wrap; margin: 0; }
+.assign label.small { display: grid; gap: 4px; }
+.assign select, .assign input[type="date"], .walker select, .diff select { height: 34px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); padding: 0 8px; font: inherit; color: var(--text); }
+.check { display: inline-flex; gap: 6px; align-items: center; }
+.pad { padding-left: 24px; padding-right: 24px; }
+.row.between { justify-content: space-between; }
+
+/* assistant: "I'm on a step" */
+.steps-toggle { height: 30px; font-size: 13px; padding: 0 12px; margin-right: 6px; }
+.steps-toggle.on { background: var(--brass-wash); border-color: var(--brass); }
+.walker { border: 1px solid var(--line-strong); border-left: 3px solid var(--brass); border-radius: 8px; background: var(--surface); padding: 12px 14px; margin-bottom: 10px; animation: settle .3s var(--ease) both; }
+.walker-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.walker-top select { max-width: 78%; }
+.walker-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+.walker-nav label { display: inline-flex; align-items: center; gap: 6px; }
+.walker-step p { margin: 4px 0; }
+.walker-ask { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.walker-ask button { height: 32px; font-size: 13px; }
+
+/* KC import and diff */
+.kc-editor { width: 100%; font: 13px/1.5 var(--mono); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 10px 12px; background: var(--subtle); resize: vertical; }
+.report { margin-top: 14px; } .report ul { margin: 6px 0 0; padding-left: 20px; }
+.diff { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+.diff-list { margin-top: 12px; display: grid; gap: 10px; }
+.change { border-left: 3px solid var(--line-strong); padding: 4px 12px; background: var(--subtle); }
+.change.added { border-color: var(--ok); } .change.removed { border-color: var(--bad); } .change.changed { border-color: var(--brass); }
+del { background: var(--bad-wash); color: var(--bad); text-decoration: line-through; padding: 0 2px; }
+ins { background: var(--ok-wash); color: var(--ok); text-decoration: none; padding: 0 2px; }
+
+@media (max-width: 760px) { .walker-top select { max-width: 70%; } .assign { align-items: stretch; } }

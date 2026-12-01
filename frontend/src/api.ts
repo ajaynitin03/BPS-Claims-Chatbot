@@ -19,12 +19,17 @@ export async function api<T = any>(path: string, init: RequestInit & { json?: un
     let detail = `Request failed (${res.status})`;
     try {
       const j = await res.json();
-      detail = typeof j.detail === "string" ? j.detail : (j.detail?.map?.((d: any) => d.msg).join("; ") ?? detail);
+      const d = j.detail;
+      detail = typeof d === "string" ? d
+        : Array.isArray(d) ? d.map((x: any) => x.msg).join("; ")
+        : d?.errors?.length ? [d.message, ...d.errors].filter(Boolean).join(" ")
+        : d?.message ?? detail;
     } catch {
       if (res.status >= 500) detail = "Cannot reach the backend. Is it running on port 8000?";
     }
     throw new Error(detail);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 

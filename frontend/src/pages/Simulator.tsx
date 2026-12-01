@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, useAction, useApi } from "../api";
 import Confluence from "../sim/Confluence";
 import Ewl from "../sim/Ewl";
-import { CountUp, ErrorNote, PageHead, State, Tag, Tone, useAppContext, when } from "../components/ui";
+import Drills from "../components/Drills";
+import { CountUp, ErrorNote, PageHead, parseTime, State, Tag, Tone, useAppContext, when } from "../components/ui";
 import "../styles/simulator.css";
 
 const MODES: [string, string, string][] = [
@@ -11,6 +12,22 @@ const MODES: [string, string, string][] = [
   ["practice", "Practice", "No instructions. You are told when something is not right and which KC step to re-read."],
   ["test", "Test", "No instructions and no feedback. You see your score at the end."],
 ];
+
+const STAGES: [string, string][] = [["guided", "Guided"], ["practice", "Practice"], ["test", "Test"]];
+
+/** Guided, Practice and Test for one scenario: a tick when passed, the best score when only tried. */
+function Path({ p }: { p: any }) {
+  return (
+    <div className="path" role="group" aria-label={`Progress on ${p.title}`}>
+      {STAGES.map(([k, name]) => {
+        const st = p.stages[k];
+        const state = st.passed ? "done" : st.attempts ? "tried" : "todo";
+        const detail = st.passed ? "passed" : st.attempts ? `best ${st.best}` : "not tried";
+        return <span key={k} className={`stage ${state}${p.next === k ? " next" : ""}`} title={`${name}: ${detail}`}>{name}{st.passed ? " ✓" : st.attempts ? ` ${st.best}` : ""}</span>;
+      })}
+    </div>
+  );
+}
 
 /** Scenario list and past attempts. */
 export default function Simulator() {
@@ -20,45 +37,67 @@ export default function Simulator() {
   const [mode, setMode] = useState("guided");
   const { data: sc, error, loading } = useApi("/sim/scenarios");
   const { data: mine, reload } = useApi(`/sim/sessions${everyone ? "?everyone=true" : ""}`);
+  const { data: prog } = useApi("/sim/progress");
   const action = useAction();
   const reviewer = user.role === "supervisor" || user.role === "admin";
   useEffect(() => { reload(); }, [everyone, reload]);
   const { data: lock } = useApi("/chat/status");
+  const path: Record<string, any> = Object.fromEntries((prog?.scenarios ?? []).map((p: any) => [p.scenario_id, p]));
+  const todo = (prog?.assignments ?? []).filter((a: any) => !a.done);
 
-  async function start(scenario_id: string) {
-    if (mode === "test" && !window.confirm("Start a Test? The assistant is switched off until you finish it, and you get no feedback until the end.")) return;
-    const r = await action.run(scenario_id, () => api("/sim/sessions", { method: "POST", json: { scenario_id, mode } }));
+  async function start(scenario_id: string, chosen = mode) {
+    if (chosen === "test" && !window.confirm("Start a Test? The assistant is switched off until you finish it, and you get no feedback until the end.")) return;
+    const r = await action.run(scenario_id, () => api("/sim/sessions", { method: "POST", json: { scenario_id, mode: chosen } }));
     if (r) navigate(`/simulator/${r.ref}`);
   }
   const current = MODES.find(([k]) => k === mode)!;
 
   return (
     <>
-      <PageHead title="Simulator" subtitle="Work a renewal in EWL with the Knowledge Center beside it, as you would at your desk." />
+      <PageHead title="Simulator" subtitle="Work a renewal in EWL with the Knowledge Center beside it, as you would at your desk.">
+        {prog && <Tag tone={prog.ready ? "ok" : "info"}>{prog.ready ? "Ready for live work" : `${prog.done} of ${prog.total} cases cleared`}</Tag>}
+      </PageHead>
       <ErrorNote error={action.error} />
       {lock?.locked && <div className="notice warn" role="status">You have a Test in progress. The assistant stays off until you finish it. <Link to={`/simulator/${lock.test.ref}`}>Return to the test</Link></div>}
+      {todo.length > 0 && (
+        <section className="panel">
+          <header><h2>Assigned to you</h2></header>
+          <ul className="assigned">
+            {todo.map((a: any) => (
+              <li key={a.id}>
+                <div><b>{a.title}</b> <span className="small muted">· {a.mode}{a.due_date ? ` · due ${a.due_date}` : ""}</span> {a.overdue && <Tag tone="bad">Overdue</Tag>}</div>
+                <button className="primary" disabled={!!action.busy} onClick={() => start(a.scenario_id, a.mode)}>Start</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="panel">
         <header><h2>Start an exercise</h2></header>
         <div className="segmented" role="radiogroup" aria-label="Mode">
           {MODES.map(([k, t]) => <button key={k} role="radio" aria-checked={mode === k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{t}</button>)}
         </div>
-        <p className="small muted mode-note">{current[2]}{mode === "test" ? " The assistant is switched off until you finish." : ""}</p>
+        <p className="small muted mode-note">{current[2]}{mode === "test" ? " The assistant is switched off until you finish." : ""} Every attempt uses a new member, address and case number.</p>
         <State loading={loading} error={error}>
           {sc && (
             <div className="table-wrap" tabIndex={0}><table>
-              <thead><tr><th>Scenario</th><th className="hide-sm">KC</th><th className="hide-sm">Level</th><th /></tr></thead>
-              <tbody>{sc.scenarios.map((s: any) => (
-                <tr key={s.id}>
-                  <td><b>{s.title}</b><div className="small muted">{s.description}</div></td>
-                  <td className="mono nowrap hide-sm">{s.kc_id}</td>
-                  <td className="nowrap hide-sm">{s.difficulty}</td>
-                  <td className="right"><button className="primary" disabled={!!action.busy} onClick={() => start(s.id)}>{action.busy === s.id ? "Starting…" : "Start"}</button></td>
-                </tr>
-              ))}</tbody>
+              <thead><tr><th>Scenario</th><th className="hide-sm">Your path</th><th className="hide-sm">Target</th><th /></tr></thead>
+              <tbody>{sc.scenarios.map((s: any) => {
+                const p = path[s.id];
+                return (
+                  <tr key={s.id}>
+                    <td><b>{s.title}</b> <span className="small muted">· {s.difficulty}</span><div className="small muted">{s.description}</div></td>
+                    <td className="hide-sm">{p && <><Path p={{ ...p, title: s.title }} />{p.next && <div className="tiny-text muted">Next: {p.next}</div>}</>}</td>
+                    <td className="nowrap hide-sm mono">{s.target_minutes ? `${s.target_minutes} min` : "—"}</td>
+                    <td className="right"><button className="primary" disabled={!!action.busy} onClick={() => start(s.id)}>{action.busy === s.id ? "Starting…" : "Start"}</button></td>
+                  </tr>
+                );
+              })}</tbody>
             </table></div>
           )}
         </State>
       </section>
+      <Drills weak={prog?.weak_steps ?? []} />
       <section className="panel flush">
         <header className="pad">
           <h2>{everyone ? "All attempts" : "My attempts"}</h2>
@@ -82,6 +121,16 @@ export default function Simulator() {
       </section>
     </>
   );
+}
+
+/** Time spent against the target. The text changes when the target is passed, so colour is not the only signal. */
+function Timer({ since, target }: { since: string; target: number }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const secs = Math.max(0, Math.floor((now - parseTime(since).getTime()) / 1000));
+  const over = target > 0 && secs > target * 60;
+  const clock = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
+  return <span className={`timer${over ? " over" : ""}`} title={target ? `Target ${target} minutes` : undefined}>{clock}{target > 0 && <small> / {target}:00{over ? " · over target" : ""}</small>}</span>;
 }
 
 /** The full-screen working view: EWL on the left, Confluence on the right. */
@@ -128,6 +177,7 @@ export function SimRun() {
         <Link to="/simulator" className="back" onClick={(e) => { if (!window.confirm("Leave the exercise? Your attempt stays open and you can come back to it.")) e.preventDefault(); }}>Leave</Link>
         <div><b>{session.scenario.title}</b><span className="small muted"> · {session.kc_title}</span></div>
         <Tag tone={mode === "test" ? "bad" : mode === "practice" ? "warn" : "info"}>{mode === "test" ? "Test" : mode === "practice" ? "Practice" : "Guided"}</Tag>
+        <Timer since={session.started_at} target={session.scenario.target_minutes ?? 0} />
         {progress && <span className="small muted">{progress.done} of {progress.total} checks reached</span>}
         <span className="grow" />
         {session.assistant_allowed
@@ -163,9 +213,18 @@ export function SimResult() {
   const [open, setOpen] = useState<string | null>(null);
   const reviewer = user.role === "supervisor" || user.role === "admin";
 
+  const [replay, setReplay] = useState<any>(null);
   async function again() {
     const s = await action.run("again", () => api("/sim/sessions", { method: "POST", json: { scenario_id: r.scenario.id, mode: r.mode } }));
     if (s) navigate(`/simulator/${s.ref}`);
+  }
+  async function sameCase(mode: string) {
+    const s = await action.run("same", () => api(`/sim/sessions/${ref}/retry`, { method: "POST", json: { mode } }));
+    if (s) navigate(`/simulator/${s.ref}`);
+  }
+  async function showReplay() {
+    const x = await action.run("replay", () => api(`/sim/sessions/${ref}/replay`));
+    if (x) setReplay(x);
   }
   const mark: Record<string, [Tone, string]> = { correct: ["ok", "Correct"], partial: ["warn", "Partly"], incorrect: ["bad", "Wrong"], skipped: ["warn", "Skipped"], missed: ["bad", "Missed"] };
 
@@ -173,7 +232,8 @@ export function SimResult() {
     <>
       <PageHead title="Result" subtitle={r ? `${r.scenario.title} · ${r.mode} mode` : undefined}>
         <button onClick={() => navigate("/simulator")}>Back to scenarios</button>
-        {r && <button className="primary" disabled={!!action.busy} onClick={again}>Try again</button>}
+        {r && <button disabled={!!action.busy} onClick={() => sameCase("guided")} title="The same member, address and case number, with the KC instructions on screen">Same case, guided</button>}
+        {r && <button className="primary" disabled={!!action.busy} onClick={again}>New case</button>}
       </PageHead>
       <ErrorNote error={action.error} />
       <State loading={loading} error={error}>
@@ -184,7 +244,7 @@ export function SimResult() {
               <div>
                 <Tag tone={r.passed ? "ok" : "bad"}>{r.passed ? "Passed" : "Not passed"}</Tag>
                 <p className="small">Pass mark {r.pass_mark}. {r.failed_on_critical ? "A critical step was not done correctly, so this attempt cannot pass whatever the score." : r.passed ? "Well done." : "The score is below the pass mark."}</p>
-                <p className="small muted">{r.wrong_actions} action{r.wrong_actions === 1 ? "" : "s"} outside the process{r.penalty ? ` (−${r.penalty} points)` : ""} · {r.kc_lookups} KC lookup{r.kc_lookups === 1 ? "" : "s"} · {Math.round(r.duration_seconds / 60)} min</p>
+                <p className="small muted">{r.wrong_actions} action{r.wrong_actions === 1 ? "" : "s"} outside the process{r.penalty ? ` (−${r.penalty} points)` : ""} · {r.kc_lookups} KC lookup{r.kc_lookups === 1 ? "" : "s"} · {Math.max(1, Math.round(r.duration_seconds / 60))} min{r.target_minutes ? (r.duration_seconds > r.target_minutes * 60 ? ` (target ${r.target_minutes}: over by ${Math.round(r.duration_seconds / 60 - r.target_minutes)})` : ` (target ${r.target_minutes}: within it)`) : ""}{r.kc_version ? ` · KC version ${r.kc_version}` : ""}</p>
               </div>
             </section>
             <section className="panel flush">
@@ -212,6 +272,31 @@ export function SimResult() {
                   );
                 })}</tbody>
               </table></div>
+            </section>
+            <section className="panel">
+              <header><h2>Replay</h2>{!replay && <button disabled={!!action.busy} onClick={showReplay}>{action.busy === "replay" ? "Loading…" : "Show what I did"}</button>}</header>
+              {!replay && <p className="small muted">Every action you took, in order, next to what the KC expects. You can then practise this exact case again.</p>}
+              {replay && (
+                <>
+                  <ol className="timeline">
+                    {replay.timeline.map((t: any) => (
+                      <li key={t.seq} className={`t-${t.status}`}>
+                        <span className="t-time mono">{Math.floor(t.seconds / 60)}:{String(t.seconds % 60).padStart(2, "0")}</span>
+                        <div>
+                          <b>{t.label}</b> {t.status === "correct" && <Tag tone="ok">Correct</Tag>}{t.status === "partial" && <Tag tone="warn">Partly</Tag>}{t.status === "incorrect" && <Tag tone="bad">Wrong</Tag>}{t.status === "outside" && <Tag tone="warn">Outside the process</Tag>}{t.repeat && <Tag>Repeat</Tag>}
+                          {(t.status === "incorrect" || t.status === "partial") && (
+                            <div className="small">{Object.keys(t.entered).length > 0 && <>You entered {Object.entries(t.entered).map(([k, v]) => `${k.replaceAll("_", " ")}: ${String(v)}`).join(" · ")}. </>}{Object.keys(t.expected).length > 0 && <>Expected {Object.entries(t.expected).map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`).join(" · ")}.</>}</div>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="row">
+                    <button className="primary" disabled={!!action.busy} onClick={() => sameCase("practice")}>Practise this exact case</button>
+                    <button disabled={!!action.busy} onClick={() => sameCase("guided")}>With KC guidance</button>
+                  </div>
+                </>
+              )}
             </section>
             {reviewer && r.assumptions?.length > 0 && (
               <section className="panel"><header><h2>Notes for trainers</h2></header>

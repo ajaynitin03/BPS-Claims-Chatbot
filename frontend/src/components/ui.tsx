@@ -4,7 +4,9 @@ export const AppContext = createContext<{ meta: any; user: any; refreshCounts: (
 export const useAppContext = () => useContext(AppContext);
 
 export const label = (v?: string | null) => (v ?? "").replaceAll("_", " ");
-export const when = (v?: string | null) => (v ? new Date(v).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
+/** The server stores UTC and may send a time without a zone. Read those as UTC, not as the browser's local time. */
+export const parseTime = (v: string) => new Date(/([zZ]|[+-]\d\d:?\d\d)$/.test(v) ? v : `${v}Z`);
+export const when = (v?: string | null) => (v ? parseTime(v).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
 
 /** A status label. The word always says what it means; the colour only backs it up. */
 export type Tone = "ok" | "warn" | "bad" | "info" | "neutral";

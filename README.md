@@ -29,6 +29,16 @@ Three modes:
 
 Trainees see only their own attempts. Supervisors and admins see everyone's.
 
+**Every attempt gets new data.** Member, address, case, fire department and the rest are drawn from a seed stored with the attempt, so a reload shows the same case and "Same case, guided" on the result page replays it. The worklist contains look-alike cases (case numbers one digit apart, the same member assigned to someone else). Seven scenarios include two mixed ones. Each has a target time, shown on a timer.
+
+**Learning path.** Guided, then Practice, then Test, per scenario. Passing every scenario in Test marks a trainee *Ready for live work*. **Quick drills** ask "what comes next" and "what do you do when…" questions built from the KC, starting with the steps the trainee misses most. After an attempt, **Replay** lists every action next to what the KC expects.
+
+**Supervisors** get a **Team** page: pass rate, average score and time per scenario, the KC steps people miss most, progress per trainee, assignments with due dates, a CSV export, and the list of questions the assistant could not answer from the KCs (the articles to write next).
+
+**The assistant** checks its own answers: a reply that names a KC step it was not shown is replaced by the KC text itself. "I'm on a step" walks through an article with Back and Next and one-click questions about the current step.
+
+**Adding or updating a KC** (Knowledge Center page, supervisors): paste or choose a `.kc.yaml` or `.md` file (a Word file becomes a Markdown draft), press Check, then Save. A KC the simulator uses is refused if its steps no longer match the answer key. The previous version is kept under `data/kc_versions`, and the article page compares versions step by step.
+
 ## How the KC drives everything
 
 ```

@@ -1,10 +1,13 @@
 import { FormEvent, useState } from "react";
 import { api, useAction, useApi } from "../api";
-import { PageHead, State, Tag } from "../components/ui";
+import KCDiff from "../components/KCDiff";
+import KCManager from "../components/KCManager";
+import { PageHead, State, Tag, useAppContext } from "../components/ui";
 
 /** The Knowledge Center articles the simulator and the assistant are built on. */
 export default function Knowledge() {
-  const { data: docs, error, loading } = useApi("/knowledge");
+  const { user } = useAppContext();
+  const { data: docs, error, loading, reload } = useApi("/knowledge");
   const [open, setOpen] = useState<any>(null);
   const action = useAction();
   const [q, setQ] = useState("");
@@ -45,6 +48,7 @@ export default function Knowledge() {
           </div>
         )}
       </section>
+      {(user.role === "supervisor" || user.role === "admin") && <KCManager onSaved={() => { reload(); setOpen(null); }} />}
       {open && (
         <section className="panel" ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
           <header>
@@ -52,6 +56,7 @@ export default function Knowledge() {
             <div className="row"><Tag tone={open.status === "approved" ? "ok" : "warn"}>{open.status === "approved" ? "Approved" : "Placeholder"}</Tag><span className="muted small">Version {open.version}</span><button className="tiny" onClick={() => setOpen(null)}>Close</button></div>
           </header>
           {open.status !== "approved" && <div className="notice warn">This article is a placeholder. It is not used for answers or scenarios until the client supplies the real KC.</div>}
+          <KCDiff kcId={open.doc_id} />
           {open.sections.map((s: any) => (
             <div className="passage" key={s.chunk_id}>
               <h3>{s.heading}</h3>

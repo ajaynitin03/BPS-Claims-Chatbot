@@ -1,4 +1,5 @@
 import { ClipboardEvent, DragEvent, useCallback, useEffect, useRef, useState } from "react";
+import StepWalker from "../components/StepWalker";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { Attachment, Conversation, Message, streamReply } from "../components/assistant/chat";
@@ -46,6 +47,7 @@ export default function Assistant({ user }: { user: any }) {
   const [starters, setStarters] = useState<{ prompts: string[]; mode: string; model: string } | null>(null);
   const [renaming, setRenaming] = useState<{ id: number; title: string } | null>(null);
   const [lock, setLock] = useState<Lock | null>(null);
+  const [walking, setWalking] = useState(false);
 
   const shown = useRef<number | null>(null); // which chat the message list belongs to
   const thread = useRef<HTMLDivElement>(null);
@@ -298,6 +300,7 @@ export default function Assistant({ user }: { user: any }) {
                 {lock.test && <Link className="button primary" to={`/simulator/${lock.test.ref}`}>Return to the test</Link>}
               </div>
             )}
+            {walking && !lock?.locked && <StepWalker disabled={!!replying} onClose={() => setWalking(false)} onAsk={(t) => send(t)} />}
             <form className={`composer${lock?.locked ? " off" : ""}`} onSubmit={(e) => { e.preventDefault(); send(text); }}>
               {(files.length > 0 || uploading > 0) && (
                 <div className="pending">
@@ -318,6 +321,7 @@ export default function Assistant({ user }: { user: any }) {
                 <input ref={picker} type="file" multiple hidden accept=".pdf,.docx,.txt,.md,.json,.png,.jpg,.jpeg"
                   onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
                 <button type="button" className="icon" disabled={!!lock?.locked} onClick={() => picker.current?.click()} aria-label="Attach files" title="Attach files"><Icon name="clip" size={18} /></button>
+                <button type="button" className={`steps-toggle${walking ? " on" : ""}`} disabled={!!lock?.locked} aria-pressed={walking} onClick={() => setWalking(!walking)} title="Follow a KC step by step">I'm on a step</button>
                 <span className="hint">Enter to send · Shift+Enter for a new line</span>
                 {busy
                   ? <button type="button" className="go" onClick={stop} aria-label="Stop writing" title="Stop"><Icon name="stop" /></button>

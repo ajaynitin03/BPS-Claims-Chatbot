@@ -58,7 +58,7 @@ def weak_steps(rows: list[SimSession]) -> list[int]:
     counts: dict[int, int] = defaultdict(int)
     for r in rows:
         for item in (r.result or {}).get("items", []):
-            if item["status"] in BAD:
+            if item["status"] in BAD and item["status"] != "missed":  # not reaching a step says little about it
                 for k in item["kc"]:
                     counts[k["step"]] += 1
     return [n for n, _ in sorted(counts.items(), key=lambda kv: -kv[1])]
@@ -152,6 +152,8 @@ def dashboard(db: Session) -> dict:
     seen: dict[tuple[str, int], dict] = {}
     for r in rows:
         for item in (r.result or {}).get("items", []):
+            if item["status"] == "missed":
+                continue
             for k in item["kc"]:
                 cell = seen.setdefault((r.kc_id, k["step"]), {"kc_id": r.kc_id, "step": k["step"], "text": k["text"][:160],
                                                               "label": item["label"], "seen": 0, "missed": 0})

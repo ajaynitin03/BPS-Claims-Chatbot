@@ -4,7 +4,7 @@ import { api } from "../api";
 import { Overlay } from "./ui";
 
 const PAGES: [string, string][] = [["Simulator", "/simulator"], ["Assistant", "/assistant"],
-  ["Knowledge Center", "/knowledge"], ["Audit log", "/audit"]];
+  ["Knowledge Center", "/knowledge"], ["Team", "/team"], ["Audit log", "/audit"]];
 
 /** Ctrl+K: jump to a page or search the Knowledge Center. */
 export function CommandPalette({ onClose }: { onClose: () => void }) {
