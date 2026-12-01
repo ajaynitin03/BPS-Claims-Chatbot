@@ -24,7 +24,7 @@ from app.services.synthetic.generator import (
 from app.services.underwriting.service import execute
 
 # username, display name, role, underwriting authority level
-USERS = [("processor.demo", "Priya Processor", "processor", 0), ("underwriter.demo", "Uma Underwriter", "underwriter", 1),
+USERS = [("trainee.demo", "Tara Trainee", "trainee", 0), ("processor.demo", "Priya Processor", "processor", 0), ("underwriter.demo", "Uma Underwriter", "underwriter", 1),
          ("senior.demo", "Sam Senior Underwriter", "underwriter", 2),
          ("supervisor.demo", "Sasha Supervisor", "supervisor", 3), ("admin.demo", "Alex Admin", "admin", 0)]
 

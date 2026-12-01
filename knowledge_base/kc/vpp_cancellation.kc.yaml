@@ -1,0 +1,22 @@
+# PLACEHOLDER KC. Invented so the Confluence search has more than one article to choose from.
+kc_id: KC-VPP-CAN-004
+title: VPP Policy Cancellation Request
+process: vpp_cancellation
+product_line: homeowners
+version: "1.0"
+status: approved
+effective_date: 2026-12-01
+synthetic: true
+placeholder: true
+systems: [EWL, Process Worklist, ODOC]
+keywords: [cancel, cancellation, VPP, refund, member request]
+summary: Placeholder article for processing a member's request to cancel a VPP policy.
+steps:
+  - {step: 1, text: Open EWL.}
+  - {step: 2, text: Open the Process Worklist and select the assigned cancellation work item.}
+  - {step: 3, text: Open the supporting document and confirm the request is signed by the member.}
+  - {step: 4, text: Open the member account and select the VPP policy.}
+  - {step: 5, text: Click Cancel Policy and choose the reason and effective date.}
+  - {step: 6, text: Click Submit and confirm the policy status shows Cancelled.}
+  - {step: 7, text: Update ODOC with the actions taken and complete the work item.}
+screens: []

@@ -133,15 +133,12 @@ def remove(conversation_id: int, db: Session = Depends(get_db), user: User = Dep
 
 
 @router.get("/starters")
-def starters(db: Session = Depends(get_db)):
-    app = db.scalar(select(Application.application_number).where(Application.status == "AWAITING_EVIDENCE")
-                    .order_by(Application.application_number))
-    prompts = ["What needs attention today?", "What are the 16 steps?", "I am stuck on step 7. What do I check?",
-               "The name on the ID does not match. What do I do?", "What did I miss, and what do I do next?",
-               "When do I have to refer a file to the underwriter?"]
-    if app:
-        prompts.append(f"Why is {app} waiting, and what is missing?")
-    return {"prompts": prompts[:7], "mode": get_ai_service().status()["mode"],
+def starters():
+    prompts = ["How do I process a VPP non automatic renewal?", "What do I do in step 14?",
+               "The Member Number in the document does not match the account. What do I do?",
+               "What do I do if the addresses do not match?", "What happens if EWL shows a system error?",
+               "Which system do I use to check the fire department distance?"]
+    return {"prompts": prompts, "mode": get_ai_service().status()["mode"],
             "model": get_ai_service().status()["model"]}
 
 

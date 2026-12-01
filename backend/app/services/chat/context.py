@@ -19,6 +19,7 @@ from app.models import (Applicant, Application, ApprovalRequest, ChatAttachment,
 from app.services.ai import safety
 from app.services.ai.tasks import latest_run
 from app.services.chat import steps, worksheets
+from app.services.kc import library as kclib
 from app.services.chat.attention import as_lines, attention
 from app.services.claims.service import analyse
 from app.services.documents.intake import effective_fields
@@ -366,66 +367,105 @@ def _suggest(ctx: Context, refs: list[str]) -> list[str]:
     if "lookup" in kinds:
         return ["Which of these should I do first?", "Which information requests are overdue today?",
                 "Show applications awaiting evidence"]
+    if "kc" in kinds:
+        return ["What is the next step?", "What if it does not match?", "Which system do I use for this?"]
     if "knowledge" in kinds:
         return ["Explain that in plain language", "What documents would be needed?"]
     return ["Give me an example", "Make it shorter"]
 
 
+_KC_ID = re.compile(r"(?i)\bKC-[A-Z]+-[A-Z]+-\d{3}\b")
+_STEP_REF = re.compile(r"(?i)\bsteps?\s*(?:no\.?|number|#)?\s*(\d{1,2})((?:\s*(?:,|and|to|-|–|&)\s*\d{1,2})*)")
+_NEXT = re.compile(r"(?i)\b(next|after (that|this)|then what|what now|what do i do now|following step)\b")
+_BEFORE = re.compile(r"(?i)\b(previous|before (that|this)|last step)\b")
+_SAME_STEP = re.compile(r"(?i)\b(what if|why|how|where|which)\b.{0,40}\b(this|that|it)\b|^\s*(and|so|ok|okay)\b")
+
+
+def _named_steps(text: str) -> list[int]:
+    out: list[int] = []
+    for first, rest in _STEP_REF.findall(text):
+        numbers = [int(first), *[int(n) for n in re.findall(r"\d{1,2}", rest)]]
+        if re.search(r"(?i)\bto\b|-|–", rest) and len(numbers) == 2 and numbers[0] < numbers[1] <= numbers[0] + 6:
+            numbers = list(range(numbers[0], numbers[1] + 1))
+        out += numbers
+    return list(dict.fromkeys(out))
+
+
+def _previous_kc(history: list[ChatMessage]) -> tuple[str | None, list[int]]:
+    """The article and steps the last answer was about, so "what is next?" means something."""
+    for m in reversed(history):
+        if m.role == "assistant" and any(s.get("kc_id") for s in m.sources):
+            kc_id = next(s["kc_id"] for s in m.sources if s.get("kc_id"))
+            return kc_id, list(dict.fromkeys(s["step"] for s in m.sources if s.get("kc_id") == kc_id and s.get("step")))
+    return None, []
+
+
+def _add_step(ctx: Context, kc: kclib.KC, number: int) -> bool:
+    step = kc.step(number)
+    if step is None:
+        return False
+    ctx.add("kc", f"{kc.kc_id} {kc.title}", f"Step {number}", f"Step {number}: {kclib.render_step(step)}",
+            kc_id=kc.kc_id, version=kc.version, step=number, link="/knowledge")
+    return True
+
+
+def _add_knowledge_chunks(db: Session, ctx: Context, history: list[ChatMessage], text: str, gate: str) -> None:
+    query = text
+    previous = next((m.content for m in reversed(history) if m.role == "user"), "")
+    if previous and len(text.split()) <= 9 and _FOLLOW_UP.search(text):
+        query = f"{previous} {text}"
+    settings = get_settings()
+    chunks = FTSRetriever(settings.index_path).search(db, query[:500], doc_types=["kc"],
+                                                      top_k=settings.retrieval_top_k, gate=gate)
+    used, seen = 0, set()
+    for c in chunks:
+        if c.chunk_id in seen:
+            continue
+        seen.add(c.chunk_id)
+        body = section_text(db, c)
+        if used and used + len(body) > settings.retrieval_max_context_chars:
+            break
+        used += len(body)
+        m = re.match(r"Step (\d+)$", c.heading)
+        extra = {"step": int(m.group(1))} if m else {}
+        ctx.add("kc", c.title, c.heading, body, kc_id=c.doc_id, version=c.version,
+                link="/knowledge", **extra)
+
+
 def build_context(db: Session, registry: Registry, conversation: Conversation, history: list[ChatMessage],
                   message: ChatMessage, gate: str = "strict") -> Context:
+    """Sources for one turn: the named Knowledge Center steps, else what the KCs say about the question.
+
+    Only approved KCs are ever served. When nothing matches, no source is added, and the reply says the KCs do not
+    cover it rather than guessing.
+    """
     ctx = Context()
-    text = message.content
-    refs = _refs_for_turn(db, conversation, history, text, bool(message.attachments))
-    wants_request = bool(_WANTS_REQUEST.search(text))
-    sheet = db.get(Worksheet, conversation.worksheet_id) if conversation.worksheet_id else None
-    if sheet and sheet.owner != conversation.owner:
-        sheet = None
-    product = None
-    for ref in refs:
-        if ref.startswith("APP"):
-            app = db.scalar(select(Application).where(Application.application_number == ref))
-            if app:
-                _add_application(db, ctx, registry, app, wants_request)
-                product = app.product_line
-        else:
-            claim = db.scalar(select(Claim).where(Claim.claim_number == ref))
-            if claim:
-                _add_claim(db, ctx, registry, claim)
-                product = claim.product_line
-
-    # "what needs attention today?" is answered from the records, before any step guidance
-    wants_attention = bool(_OVERVIEW.search(text)) and not refs and not steps.numbered_steps(text)
-    if wants_attention:
-        _add_overview(db, ctx, registry, conversation.owner)
-
-    # the sixteen steps: the person's checklist, then guidance for whichever steps the message is about
-    step_product = next((p for p, rx in _STEP_PRODUCTS.items() if re.search(rx, text, re.I)), None)
-    step_product = step_product or (sheet.product_line if sheet else None) or product
-    sheet_next = worksheets.summary(registry, sheet)["next"] if sheet else None
-    numbers = [] if wants_attention else _step_numbers(text, history, sheet_next)
-    overview = not wants_attention and steps.wants_overview(text) and not steps.numbered_steps(text)
-    if sheet and not wants_attention and (numbers or overview or _ASKS_NEXT.search(text)):
-        ctx.add("checklist", f"Your checklist for {sheet.case_ref}", "progress so far",
-                worksheets.describe(registry, sheet))
-        ctx.lookups.append(f"your checklist for {sheet.case_ref}")
-    if overview:
-        ctx.add("step", "The 16 underwriting steps", step_product or "all products",
-                steps.overview_text(registry, step_product))
-        ctx.lookups.append("the 16 steps")
-    elif numbers:
-        _add_steps(ctx, registry, numbers, step_product)
-
-    if not refs and not numbers and not overview and not wants_attention:
-        if _LIST.search(text):
-            if _APPS.search(text):
-                _add_list(db, ctx, text, Application, Application.application_number, "applications", _APP_STATUS)
-            if _CLAIMS.search(text) and re.search(r"(?i)\b(how many|list|show|which|any|count|number of|all)\b", text):
-                _add_list(db, ctx, text, Claim, Claim.claim_number, "claims", _CLAIM_STATUS)
+    text = message.content or ""
+    served = {k.kc_id: k for k in kclib.library().values() if not k.placeholder and k.status == "approved"}
+    named = _KC_ID.search(text)
+    previous_id, previous_steps = _previous_kc(history)
+    kc = served.get(named.group(0).upper()) if named else None
+    kc = kc or served.get(previous_id or "")
+    if kc is None and len(served) == 1:
+        kc = next(iter(served.values()))
+    numbers = _named_steps(text)
+    if not numbers and kc and previous_steps:
+        if _NEXT.search(text):
+            numbers = [previous_steps[-1] + 1]
+        elif _BEFORE.search(text):
+            numbers = [previous_steps[0] - 1]
+        elif _SAME_STEP.search(text) and len(text.split()) <= 14:
+            numbers = previous_steps[:2]
+    if kc and numbers:
+        shown = [n for n in numbers[:6] if _add_step(ctx, kc, n)]
+        if shown:
+            ctx.lookups.append(f"{kc.kc_id} step{'s' if len(shown) > 1 else ''} {', '.join(map(str, shown))}")
     _add_attachments(db, ctx, conversation, history, message)
-    # a question that names its steps is answered by them; anything else also searches the guidance library
-    if text and not overview and not steps.numbered_steps(text) and not any(x["kind"] == "lookup" for x in ctx.sources):
-        _add_knowledge(db, ctx, history, text, product or (step_product if numbers else None), gate)
-    ctx.suggestions = _suggest(ctx, refs)
+    if text and not any(s["kind"] == "kc" for s in ctx.sources):
+        _add_knowledge_chunks(db, ctx, history, text, gate)
+        if any(s["kind"] == "kc" for s in ctx.sources):
+            ctx.lookups.append("the Knowledge Center articles")
+    ctx.suggestions = _suggest(ctx, [])
     return ctx
 
 

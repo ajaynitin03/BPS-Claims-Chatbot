@@ -5,7 +5,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
 import { Component, Fragment, ReactNode, StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { api, toast, useAction } from "./api";
 import { CommandPalette, Tour } from "./components/Overlays";
 import { AppContext, ErrorNote } from "./components/ui";
@@ -17,6 +17,7 @@ import { ClaimDetail, Claims } from "./pages/Claims";
 import Dashboard from "./pages/Dashboard";
 import Knowledge from "./pages/Knowledge";
 import Network from "./pages/Network";
+import Simulator, { SimResult, SimRun } from "./pages/Simulator";
 import ReviewDesk from "./pages/ReviewDesk";
 import SignIn from "./pages/SignIn";
 import "./styles/theme.css";
@@ -24,6 +25,7 @@ import "./styles/app.css";
 import "./styles/motion.css";
 import "./styles/professional.css";
 
+const TRAINING: [string, [string, string][]] = ["Training", [["/simulator", "Simulator"]]];
 const NAV: [string, [string, string][]][] = [
   ["Work", [["/", "Overview"], ["/applications", "Applications"], ["/reviews", "Review desk"], ["/claims", "Claims"]]],
   ["Reference", [["/knowledge", "Knowledge"], ["/network", "Rules"], ["/audit", "Audit log"]]],
@@ -100,6 +102,16 @@ function App() {
     );
   }
 
+  // The simulator's working view is full screen: EWL on the left, Confluence on the right.
+  if (/^\/simulator\/[^/]+$/.test(location.pathname)) {
+    return (
+      <AppContext.Provider value={{ meta, user, refreshCounts }}>
+        <Routes><Route path="/simulator/:ref" element={<SimRun />} /></Routes>
+        {message && <div className="toast" role="status">{message}</div>}
+      </AppContext.Provider>
+    );
+  }
+
   return (
     <AppContext.Provider value={{ meta, user, refreshCounts }}>
       {banner}
@@ -108,7 +120,7 @@ function App() {
           <div className="brand"><div><b>Underwriting<br />Assistant</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></div></div>
           <nav className="nav" aria-label="Main">
             <NavLink to="/assistant" className="feature">Assistant<span aria-hidden>→</span></NavLink>
-            {NAV.map(([group, links]) => (
+            {(user.role === "trainee" ? [TRAINING] : user.role === "supervisor" || user.role === "admin" ? [TRAINING, ...NAV] : NAV).map(([group, links]) => (
               <Fragment key={group}>
                 <h4>{group}</h4>
                 {links.map(([to, text]) => <NavLink key={to} to={to} end={to === "/"}>{text}{counts[to] ? <em>{counts[to]}</em> : null}</NavLink>)}
@@ -129,7 +141,9 @@ function App() {
           <ErrorNote error={reset.error} />
           <div className="page" key={location.pathname}>
             <Routes>
-              <Route path="/" element={<Dashboard />} />
+              <Route path="/" element={user.role === "trainee" ? <Navigate to="/simulator" replace /> : <Dashboard />} />
+              <Route path="/simulator" element={<Simulator />} />
+              <Route path="/simulator/:ref/result" element={<SimResult />} />
               <Route path="/applications" element={<Applications />} />
               <Route path="/applications/:number" element={<ApplicationDetail />} />
               <Route path="/reviews" element={<ReviewDesk />} />

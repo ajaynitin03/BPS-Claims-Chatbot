@@ -1,0 +1,22 @@
+# PLACEHOLDER KC. Invented so the Confluence search has more than one article to choose from.
+kc_id: KC-AO-NAR-003
+title: AO Policy Non Automatic Renewal
+process: ao_nar
+product_line: auto
+version: "1.0"
+status: approved
+effective_date: 2026-12-01
+synthetic: true
+placeholder: true
+systems: [EWL, Process Worklist, ODOC]
+keywords: [auto, AO policy, renewal, NAR, vehicle, non automatic renewal]
+summary: Placeholder article for a non automatic renewal of an AO (auto) policy. It is not the VPP process.
+steps:
+  - {step: 1, text: Open EWL.}
+  - {step: 2, text: Open the Process Worklist and select the assigned AO renewal work item.}
+  - {step: 3, text: Open the supporting document and review the NAR reason.}
+  - {step: 4, text: Open the member account and select the AO policy.}
+  - {step: 5, text: Click Renew and verify the vehicle list is current.}
+  - {step: 6, text: Update the driver and vehicle rating factors, then click Submit.}
+  - {step: 7, text: Update ODOC with the actions taken and complete the work item.}
+screens: []

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.models import KnowledgeChunk, KnowledgeDocument
 from app.services.ai.safety import contains_injection
+from app.services.kc import library as kclib
 from app.services.knowledge import vectors
 
 MAX_CHUNK_CHARS = 1800
@@ -74,10 +75,28 @@ def chunk_markdown(body: str) -> list[Chunk]:
     return chunks
 
 
+def _files(knowledge_dir: Path) -> list[Path]:
+    return [*knowledge_dir.rglob("*.md"), *knowledge_dir.rglob("*.kc.yaml")]
+
+
+def _kc_document(path: Path, raw: str) -> tuple[KnowledgeDocument, list[Chunk]]:
+    """A KC article becomes one document: an overview, then one passage per step and per screen instruction.
+
+    Placeholder articles are stored but never served to the assistant (the retriever only serves approved ones).
+    """
+    kc = kclib.parse_kc(raw, path.name)
+    status = "placeholder" if kc.placeholder else kc.status
+    doc = KnowledgeDocument(
+        doc_id=kc.kc_id, version=kc.version, title=f"{kc.kc_id} {kc.title}", product_line=kc.product_line,
+        doc_type="kc", source_type="kc", status=status, effective_date=kc.effective_date, supersedes=None,
+        is_synthetic=kc.synthetic, path="", sha256=hashlib.sha256(raw.encode()).hexdigest())
+    return doc, [Chunk(heading, text) for heading, text in kclib.chunks(kc)]
+
+
 def sync_knowledge(db: Session, knowledge_dir: Path, index_path: Path) -> bool:
     """Reloads the library when files were added, changed or removed, without touching any other data."""
     on_disk = {p.relative_to(knowledge_dir).as_posix(): hashlib.sha256(p.read_text(encoding="utf-8").encode()).hexdigest()
-               for p in knowledge_dir.rglob("*.md")}
+               for p in _files(knowledge_dir)}
     loaded = dict(db.execute(select(KnowledgeDocument.path, KnowledgeDocument.sha256)).all())
     if on_disk == loaded and index_path.exists():
         return False
@@ -98,26 +117,31 @@ def ingest(db: Session, knowledge_dir: Path, index_path: Path) -> dict:
         idx.execute("DROP TABLE IF EXISTS chunk_fts")
         idx.execute("CREATE VIRTUAL TABLE chunk_fts USING fts5("
                     "chunk_id UNINDEXED, title, heading, text, tokenize='porter unicode61')")
-        for path in sorted(knowledge_dir.rglob("*.md")):
+        for path in sorted(_files(knowledge_dir)):
+            rel = path.relative_to(knowledge_dir).as_posix()
             try:
                 raw = path.read_text(encoding="utf-8")
-                meta, body = split_frontmatter(raw)
-                eff = meta["effective_date"]
-                eff = eff if isinstance(eff, date) else date.fromisoformat(str(eff))
+                if path.name.endswith(".kc.yaml"):
+                    kd, chunks = _kc_document(path, raw)
+                else:
+                    meta, body = split_frontmatter(raw)
+                    eff = meta["effective_date"]
+                    eff = eff if isinstance(eff, date) else date.fromisoformat(str(eff))
+                    kd = KnowledgeDocument(
+                        doc_id=str(meta["doc_id"]), version=str(meta["version"]), title=str(meta["title"]),
+                        product_line=str(meta["product_line"]), doc_type=str(meta["doc_type"]),
+                        source_type=str(meta["source_type"]), status=str(meta["status"]), effective_date=eff,
+                        supersedes=meta.get("supersedes"), is_synthetic=bool(meta["synthetic"]), path="",
+                        sha256=hashlib.sha256(raw.encode()).hexdigest())
+                    chunks = chunk_markdown(body)
             except Exception as e:
                 errors.append(f"{path.name}: {e}")
                 continue
-            kd = KnowledgeDocument(
-                doc_id=str(meta["doc_id"]), version=str(meta["version"]), title=str(meta["title"]),
-                product_line=str(meta["product_line"]), doc_type=str(meta["doc_type"]),
-                source_type=str(meta["source_type"]), status=str(meta["status"]), effective_date=eff,
-                supersedes=meta.get("supersedes"), is_synthetic=bool(meta["synthetic"]),
-                path=path.relative_to(knowledge_dir).as_posix(),
-                sha256=hashlib.sha256(raw.encode()).hexdigest())
+            kd.path = rel
             db.add(kd)
             db.flush()
             n_docs += 1
-            for i, ch in enumerate(chunk_markdown(body)):
+            for i, ch in enumerate(chunks):
                 chunk_id = f"{kd.doc_id}@{kd.version}#{i + 1:02d}"
                 flag = contains_injection(ch.text)
                 db.add(KnowledgeChunk(chunk_id=chunk_id, knowledge_document_id=kd.id, ordinal=i + 1,

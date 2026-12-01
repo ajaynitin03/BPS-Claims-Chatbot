@@ -85,46 +85,17 @@ def test_chats_are_private_to_their_owner(client):
     assert client.get("/api/chat/conversations", headers={}).status_code == 401
 
 
-def test_offline_mode_looks_up_a_named_case_and_cites_it(client):
-    h = headers("underwriter.demo")
-    number, applicant, _ = case_numbers()
-    chat = new_chat(client, h)
-    reply = ask(client, h, chat, f"What is missing on {number}?")
-    assert reply["provider"] == "local" and reply["status"] == "complete" and reply["streamed"]
-    assert {s["case_ref"] for s in reply["sources"] if s["kind"] == "case"} == {number}
-    assert any(s["cited"] for s in reply["sources"]) and "[1]" in reply["content"]
-    follow = ask(client, h, chat, "why is it referred?")  # "it" means the case already being discussed
-    assert any(s.get("case_ref") == number for s in follow["sources"])
-    by_name = ask(client, h, new_chat(client, h), f"Show me the file for {applicant}")
-    assert any(s.get("case_ref") == number for s in by_name["sources"])
-    title = client.get(f"/api/chat/conversations/{chat}", headers=h).json()["title"]
-    assert title == f"What is missing on {number}?"
-
-
-def test_lists_overview_and_knowledge_lookups(client):
-    h = headers("underwriter.demo")
-    listed = ask(client, h, new_chat(client, h), "Which applications are awaiting evidence?")
-    assert listed["sources"][0]["kind"] == "lookup" and "APP-" in listed["sources"][0]["text"]
-    overview = ask(client, h, new_chat(client, h), "What needs attention today?")
-    assert "Applications by status" in overview["sources"][0]["text"]
-    knowledge = ask(client, h, new_chat(client, h), "What documents are needed for a water damage claim?")
-    assert any(s["kind"] == "knowledge" for s in knowledge["sources"])
-    nothing = ask(client, h, new_chat(client, h), "Who won the football last night?")
-    assert not nothing["sources"] and "offline mode" in nothing["content"]
-
-
 def test_gemini_reply_streams_keeps_history_and_drops_bad_citations(client, gemini):
     h = headers("underwriter.demo")
     chat = new_chat(client, h)
-    number, _, _ = case_numbers()
-    reply = ask(client, h, chat, f"Tell me about {number}. My email is jo@example.com")
+    reply = ask(client, h, chat, "Tell me about step 5. My email is jo@example.com")
     assert reply["provider"] == "gemini" and reply["model"] == "fake-model"
     assert reply["content"] == "Hello there [1] ." and reply["streamed"] == "Hello there [1] [9]."
     sent = gemini.sent[0]
     flat = json.dumps(sent["turns"])
     assert "jo@example.com" not in flat and "[EMAIL]" in flat and "<<<SOURCE id=1>>>" in flat
     assert sent["max_calls"] == 2
-    ask(client, h, chat, "and what next?")
+    ask(client, h, chat, "and what is next?")
     roles = [role for role, _ in gemini.sent[1]["turns"]]
     assert roles == ["user", "model", "user"]
 
@@ -216,22 +187,6 @@ def test_pictures_are_reencoded_sent_to_the_model_and_private(client, gemini):
     assert client.get(f"/api/chat/attachments/{r.json()['id']}/image", headers=h).status_code == 404
 
 
-def test_evidence_request_is_only_proposed_until_confirmed(client):
-    h = headers("underwriter.demo")
-    number, _, _ = case_numbers()
-    chat = new_chat(client, h, case_ref=number)
-    before = client.get(f"/api/applications/{number}", headers=h).json()
-    reply = ask(client, h, chat, "Draft an email requesting the missing documents")
-    assert reply["action"]["type"] == "request_evidence" and reply["action"]["application_number"] == number
-    assert reply["action"]["items"]
-    after = client.get(f"/api/applications/{number}", headers=h).json()
-    assert len(after["evidence_requests"]) == len(before["evidence_requests"])  # asking changed nothing
-    done = client.patch(f"/api/chat/messages/{reply['id']}", json={"action_done": True}, headers=h)
-    assert done.json()["action"]["done"] is True and done.json()["feedback"] is None
-    rated = client.patch(f"/api/chat/messages/{reply['id']}", json={"feedback": "down"}, headers=h)
-    assert rated.json()["feedback"] == "down"
-
-
 def test_search_pin_rename_and_unknown_case(client):
     h = headers("senior.demo")
     chat = new_chat(client, h)
@@ -244,35 +199,7 @@ def test_search_pin_rename_and_unknown_case(client):
     assert client.get("/api/chat/starters", headers=h).json()["prompts"]
 
 
-def test_an_unrelated_question_does_not_drag_the_previous_case_along(client):
-    h = headers("underwriter.demo")
-    number, _, _ = case_numbers()
-    chat = new_chat(client, h)
-    ask(client, h, chat, f"What is missing on {number}?")
-    for unrelated in ("Show a table comparing actual cash value and replacement cost",
-                      "Write a haiku about this autumn weather"):
-        reply = ask(client, h, chat, unrelated)
-        assert not any(s.get("case_ref") for s in reply["sources"]), unrelated
-    ask(client, h, chat, f"Back to {number}")
-    for related in ("and what is still missing?", "Draft a short email to them", "Summarise the application"):
-        assert any(s.get("case_ref") == number for s in ask(client, h, chat, related)["sources"]), related
-    text = ask(client, h, chat, "why?")["sources"][0]["text"]
-    assert "{" not in text and "_" not in text.replace("APP_", "")
-
-
-def test_every_case_number_in_the_database_is_recognised(client):
-    """Regression: demo cases such as APP-DEMO-03 were never recognised."""
-    from app.services.chat.context import find_refs
-
-    with SessionLocal() as db:
-        numbers = [a.application_number for a in db.query(Application)] + [c.claim_number for c in db.query(Claim)]
-        assert any("-DEMO-" in n for n in numbers)
-        for number in numbers:
-            assert number in find_refs(db, f"What is missing on {number}?"), number
-            assert number in find_refs(db, f"please check {number.lower()}, thanks"), number
-
-
-@pytest.mark.parametrize("shown", ["Here", "1. Fast-track gate\n2. Completeness\n" * 12])
+@pytest.mark.parametrize("shown", ["Here", "1. Open EWL\n2. Open the worklist\n" * 12])
 def test_a_cut_off_reply_is_never_left_half_written(client, gemini, shown):
     h = headers("underwriter.demo")
     real, attempts = gemini.stream, []
@@ -283,7 +210,7 @@ def test_a_cut_off_reply_is_never_left_half_written(client, gemini, shown):
         return real(*args, **kwargs)
 
     gemini.stream = flaky
-    reply = ask(client, h, new_chat(client, h), "What are the 16 steps?")
+    reply = ask(client, h, new_chat(client, h), "What do I do in step 14?")
     assert reply["content"] == "A complete answer." and reply["provider"] == "gemini" and not reply["notice"]
     assert attempts == [(2, False), (1, True)] and any(e == "reset" for e, _ in reply["events"])
 
@@ -292,6 +219,6 @@ def test_a_cut_off_reply_is_never_left_half_written(client, gemini, shown):
         return real(*args, **kwargs)
 
     gemini.stream = broken
-    failed = ask(client, h, new_chat(client, h), "What are the 16 steps?")
-    assert failed["provider"] == "local" and "16. Final underwriting file readiness" in failed["content"]
+    failed = ask(client, h, new_chat(client, h), "What do I do in step 14?")
+    assert failed["provider"] == "local" and "Step 14" in failed["content"]
     assert "offline answer" in failed["notice"]

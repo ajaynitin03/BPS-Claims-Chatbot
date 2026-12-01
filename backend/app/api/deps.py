@@ -12,7 +12,7 @@ from app.db.session import get_db
 from app.models import User
 from app.services.auth import user_for_token
 
-ROLE_RANK = {"processor": 1, "underwriter": 2, "supervisor": 3, "admin": 4}
+ROLE_RANK = {"trainee": 0, "processor": 1, "underwriter": 2, "supervisor": 3, "admin": 4}
 SESSION_COOKIE = "copilot_session"
 
 

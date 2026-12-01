@@ -1,0 +1,335 @@
+# Simulator answer key for KC-VPP-NAR-001 (VPP Non Automatic Renewal).
+# The KC (knowledge_base/kc/vpp_nar_renewal.kc.yaml) says WHAT to do. This file says what the simulator checks,
+# in which order, how much each check is worth, and what each practice case looks like.
+# Every `kc:` number must exist in the KC. A test enforces that, and that every KC step is covered.
+process: vpp_nar
+kc_id: KC-VPP-NAR-001
+title: VPP Non Automatic Renewal
+
+scoring:
+  pass_mark: 80                 # percent. Change here, no code needed.
+  critical_steps_fail_run: true # a wrong decision on a critical step fails the run whatever the score
+  penalty_per_wrong_action: 2   # points taken off for each action that is not part of the process
+  max_penalty: 20
+
+# ASSUMPTIONS made from the screenshots and the dummy KC. Show these to the client and confirm or correct them.
+assumptions:
+  - "Screen 3 has no Rescan button, so the simulator adds one to the document viewer. After a rescan the Member Number matches (an imaging issue)."
+  - "The 'Reach Us Out' letter, IT ticket form, Pend option and the system error screen were not in the screenshots. They are drawn in the same style."
+  - "'Was it modified?' and 'Did you process NAR?' on the ODOC form are expected to be Yes/Yes for a completed renewal and No/No when no renewal was done."
+  - "The 'no active policy' and 'address mismatch' branches end by closing the work item. The KC text says 'Continue to Step ...' after them, which is kept word for word in the KC article."
+  - "Home exterior construction and No. of families come from 'Other details' on the supporting document. Fire department, distance and protection class come from P&C ISO Property Location."
+  - "After a system error the case ends when the trainee raises the ticket and pends the work item. The recheck after 2 days is not simulated."
+  - "The channel (Screen 4) is chosen when the account is opened, so KC step 10 is checked at that point."
+
+segments:
+  open_work_item:
+    - {id: ewl_open, action: ewl.open, kc: [1], weight: 1, label: Open EWL}
+    - {id: worklist_open, action: worklist.open, kc: [2], weight: 1, label: Open the Process Worklist}
+    - id: worklist_search
+      action: worklist.search
+      kc: [3]
+      weight: 2
+      label: Search the worklist for the Non Automatic Renewal Worksheet activity
+      expect: {activity: Non Automatic Renewal Worksheet}
+    - id: select_item
+      action: worklist.select_item
+      kc: [3]
+      weight: 3
+      label: Select the work item assigned to you
+      expect: {case_no: "{{hidden.case_no}}"}
+    - {id: document_open, action: document.open, kc: [4], weight: 2, label: Open the supporting document attached to the work item}
+    - {id: account_open, action: account.open, kc: [5], weight: 2, label: Open the member account (click the Member no.)}
+    - id: channel
+      action: account.channel
+      kc: [10]
+      weight: 3
+      label: Select Internal as the channel
+      expect: {channel: Internal}
+
+  member_matches:
+    - id: member_check
+      action: decision.member_number
+      kc: [6, 7]
+      weight: 4
+      critical: true
+      label: Compare the Member Number in the document with the one in the member account
+      expect: {result: match}
+
+  member_mismatch:
+    - id: member_check
+      action: decision.member_number
+      kc: [6, 7]
+      weight: 4
+      critical: true
+      label: Compare the Member Number in the document with the one in the member account
+      expect: {result: mismatch}
+    - {id: rescan, action: document.rescan, kc: [7], weight: 3, critical: true, label: Rescan the document}
+    - id: revalidate
+      action: decision.member_number_revalidated
+      kc: [7]
+      weight: 2
+      label: Revalidate the Member Number after the rescan
+      expect: {result: match}
+
+  policy_active:
+    - id: policy_check
+      action: decision.active_policy
+      kc: [8, 9]
+      weight: 4
+      critical: true
+      label: Verify whether an active VPP policy eligible for renewal exists
+      expect: {result: "yes"}
+
+  policy_missing:
+    - id: policy_check
+      action: decision.active_policy
+      kc: [8, 9]
+      weight: 4
+      critical: true
+      label: Verify whether an active VPP policy eligible for renewal exists
+      expect: {result: "no"}
+
+  start_renewal:
+    - {id: open_vpp, action: policy.open_vpp, kc: [12], weight: 2, label: Click the VPP policy in the products tab}
+    - {id: renew, action: vpp.renew, kc: [12], weight: 2, label: Click Renew}
+
+  address_matches:
+    - id: address_check
+      action: decision.address_match
+      kc: [13, 14]
+      weight: 4
+      critical: true
+      label: Compare the policy address with the physical address
+      expect: {result: match}
+
+  address_mismatch:
+    - id: address_check
+      action: decision.address_match
+      kc: [13, 14]
+      weight: 4
+      critical: true
+      label: Compare the policy address with the physical address
+      expect: {result: mismatch}
+    - id: letter
+      action: letter.send
+      kc: [14]
+      weight: 4
+      critical: true
+      label: Generate and send the "Reach Us Out" letter
+      expect: {letter: Reach Us Out}
+
+  update_renewal:
+    - id: property_update
+      action: property.update
+      kc: [15]
+      weight: 4
+      label: Enter the physical address and choose No for "Always use this address at renewal"
+      expect:
+        line1: "{{public.addresses.physical.line1}}"
+        city: "{{public.addresses.physical.city}}"
+        state: "{{public.addresses.physical.state}}"
+        zip: "{{public.addresses.physical.zip}}"
+        always_use: "No"
+    - {id: items_next, action: items.next, kc: [15], weight: 1, label: Click Next on the item description screen (no updates)}
+    - {id: launcher_open, action: launcher.open, kc: [15], weight: 1, label: Click the plus icon to open the app launcher}
+    - id: launcher_select
+      action: launcher.select
+      kc: [15]
+      weight: 2
+      label: Open P&C ISO Property Location from the app launcher
+      expect: {app: P&C ISO Property Location}
+    - id: iso_lookup
+      action: iso.lookup
+      kc: [15]
+      weight: 3
+      label: Enter the physical address in P&C ISO Property Location and click Continue
+      expect:
+        line1: "{{public.addresses.physical.line1}}"
+        city: "{{public.addresses.physical.city}}"
+        state: "{{public.addresses.physical.state}}"
+        zip: "{{public.addresses.physical.zip}}"
+    - id: rating_update
+      action: rating.update
+      kc: [15]
+      weight: 6
+      critical: true
+      label: Enter the rating factors from P&C ISO and the supporting document, then click Next
+      expect:
+        fire_department: "{{hidden.iso.fire_department}}"
+        fire_department_distance: "{{hidden.iso.fire_department_distance}}"
+        home_exterior_construction: "{{public.document.other_details.home_exterior_construction}}"
+        no_of_families: "{{public.document.other_details.no_of_families}}"
+        modified_protection_class: "{{hidden.iso.modified_protection_class}}"
+
+  system_error:
+    - id: ticket
+      action: ticket.raise
+      kc: [16]
+      weight: 5
+      critical: true
+      label: Raise an IT ticket with the member information, policy details and the error message
+      expect:
+        member_no: "{{public.member.number}}"
+        policy_no: "{{public.document.policy_no}}"
+        error_message: {contains: "{{hidden.error.code}}"}
+    - id: pend
+      action: worklist.pend
+      kc: [16]
+      weight: 4
+      critical: true
+      ends_session: true
+      label: Pend the work item for 2 business days
+      expect: {business_days: 2}
+
+  submit_renewal:
+    - {id: renewal_submit, action: renewal.submit, kc: [16, 17], weight: 3, critical: true, label: Review the verification screen and click Submit}
+    - id: status_check
+      action: decision.policy_status
+      kc: [17]
+      weight: 2
+      label: Verify that the policy status reflects a successful renewal
+      expect: {result: renewed}
+
+  odoc_open:
+    - {id: odoc_open, action: odoc.open, kc: [18], weight: 1, label: Click the ODOC application}
+    - id: odoc_select
+      action: odoc.select
+      kc: [18]
+      weight: 2
+      label: Open the ODOC with the same process name (NAR VPP)
+      expect: {odoc_id: "{{hidden.odoc_id}}"}
+
+  odoc_success:
+    - id: odoc_submit
+      action: odoc.submit
+      kc: [18]
+      weight: 8
+      label: Update ODOC with the actions taken and submit
+      expect:
+        was_modified: "Yes"
+        processed_nar: "Yes"
+        notes: {fuzzy: "Renewal completed successfully for Policy #{{public.document.policy_no}}. Rating factors updated, renewal submitted, and work item completed."}
+
+  odoc_no_policy:
+    - id: odoc_submit
+      action: odoc.submit
+      kc: [9]
+      weight: 8
+      label: Update ODOC with the actions taken and submit
+      expect:
+        was_modified: "No"
+        processed_nar: "No"
+        notes: {fuzzy: "No active policy exists; therefore, no renewal action was required. Work item completed."}
+
+  odoc_address:
+    - id: odoc_submit
+      action: odoc.submit
+      kc: [14]
+      weight: 8
+      label: Update ODOC with the actions taken and submit
+      expect:
+        was_modified: "No"
+        processed_nar: "No"
+        notes: {fuzzy: "Policy address does not match physical address. Reach Us Out letter sent. Work item completed with no renewal action taken."}
+
+  close_work_item:
+    - id: take_action
+      action: worklist.take_action
+      kc: [21]
+      weight: 4
+      critical: true
+      ends_session: true
+      label: Complete the work item in the Enterprise Worklist
+      expect: {action: Complete}
+
+# What the simulated systems show, shared by every case. Scenarios change only what differs.
+base:
+  public:
+    member: {number: "98765432", name: "Test, Name", partnership_years: 10, status: Dependent, age: 42}
+    work_item:
+      created: "1/10/2024 8:46 PM CST"
+      due: "2/10/2024 8:46 PM CST"
+    worklist:
+      activities: [Non Automatic Renewal Worksheet, Endorsement Worksheet, Cancellation Worksheet]
+      rows:
+        - {case_no: "123456781", activity: Non Automatic Renewal Worksheet, member_no: "11223301", assigned_to: Another processor, status: In progress, due: "2/9/2024 8:46 PM CST"}
+        - {case_no: "123456782", activity: Non Automatic Renewal Worksheet, member_no: "11223302", assigned_to: null, status: New, due: "2/12/2024 8:46 PM CST"}
+        - {case_no: "123456783", activity: Non Automatic Renewal Worksheet, member_no: "98765432", assigned_to: __ME__, status: New, due: "2/10/2024 8:46 PM CST"}
+        - {case_no: "123456784", activity: Non Automatic Renewal Worksheet, member_no: "11223304", assigned_to: null, status: New, due: "2/15/2024 8:46 PM CST"}
+        - {case_no: "123456791", activity: Endorsement Worksheet, member_no: "98765432", assigned_to: __ME__, status: New, due: "2/11/2024 8:46 PM CST"}
+        - {case_no: "123456792", activity: Cancellation Worksheet, member_no: "11223399", assigned_to: null, status: New, due: "2/14/2024 8:46 PM CST"}
+    document:
+      member_no: "98765432"
+      address: 123 Maple Street, Springfield, CA 55555
+      policy_no: 12A
+      expiration: "1/20/2024 8:46 PM CST"
+      nar_reason: Unable to process automatic renewal
+      other_details: {home_exterior_construction: Brick, no_of_families: "1"}
+    products:
+      - {name: AO policy - CA, number: "7100", policy_ref: "98765432", address: "123 Maple Street, Springfield, CA 55555", status: Active}
+      - {name: VPP policy - CA, number: "7100", policy_ref: "98765432", address: "123 Maple Street, Springfield, CA 55555", status: Active}
+    addresses:
+      mailing: {line1: 123 Maple Street, city: Springfield, state: CA, country: US, zip: "55555"}
+      physical: {line1: 123 Maple Street, city: Springfield, state: CA, country: US, zip: "55555"}
+      policy: {line1: 123 Maple Street, city: Springfield, state: CA, country: US, zip: "55555"}
+    odocs:
+      - {id: 1, process: AO Policy Billing Inquiry, date: "12/02/2023 10:15 AM CST"}
+      - {id: 2, process: NAR VPP, date: "1/20/2024 8:46 PM CST"}
+      - {id: 3, process: VPP Endorsement - Add Item, date: "12/15/2023 2:30 PM CST"}
+      - {id: 4, process: Address Change, date: "11/05/2023 9:05 AM CST"}
+    apps: [Application 1, Application 2, Application 3, Application 4, Application 5, Application 6, Application 7, "P&C ISO Property Location", Application 9, Application 10, Application 11, Application 12]
+  hidden:
+    case_no: "123456783"
+    odoc_id: 2
+    iso: {fire_department: Springfield Fire Dept Station 4, fire_department_distance: "2.4", modified_protection_class: "3"}
+    rescan: {document_member_no: "98765432"}
+    error: {code: ERR-5003, message: "ERR-5003: Unable to retrieve rating details. Please try again later."}
+    submit: {policy_status: Renewed}
+    ticket: {ticket_no: INC0012345}
+
+scenarios:
+  - id: clean_renewal
+    title: Clean renewal
+    difficulty: Basic
+    description: Everything matches. Open the work item, check the member and policy, update the rating factors from P&C ISO, submit the renewal and close the work item.
+    overrides: {}
+    path: [open_work_item, member_matches, policy_active, start_renewal, address_matches, update_renewal, submit_renewal, odoc_open, odoc_success, close_work_item]
+
+  - id: member_number_mismatch
+    title: Member Number does not match
+    difficulty: Intermediate
+    description: The Member Number on the document is different from the member account. Find out whether it is an imaging problem, then carry on with the renewal.
+    overrides:
+      public: {document: {member_no: "98765423"}}
+    path: [open_work_item, member_mismatch, policy_active, start_renewal, address_matches, update_renewal, submit_renewal, odoc_open, odoc_success, close_work_item]
+
+  - id: no_active_policy
+    title: No active VPP policy
+    difficulty: Basic
+    description: The member has no active VPP policy that can be renewed. Record that no renewal was needed and close the work item.
+    overrides:
+      public:
+        products:
+          - {name: AO policy - CA, number: "7100", policy_ref: "98765432", address: "123 Maple Street, Springfield, CA 55555", status: Active}
+          - {name: VPP policy - CA, number: "7100", policy_ref: "98765432", address: "123 Maple Street, Springfield, CA 55555", status: Cancelled}
+    path: [open_work_item, member_matches, policy_missing, odoc_open, odoc_no_policy, close_work_item]
+
+  - id: address_mismatch
+    title: Policy address does not match the physical address
+    difficulty: Intermediate
+    description: The address on the policy is different from the member's physical address. Send the letter, record it and close the work item without renewing.
+    overrides:
+      public:
+        addresses:
+          physical: {line1: 88 Cedar Lane, city: Fairview, state: CA, country: US, zip: "55512"}
+    path: [open_work_item, member_matches, policy_active, start_renewal, address_mismatch, odoc_open, odoc_address, close_work_item]
+
+  - id: system_error
+    title: System error during renewal
+    difficulty: Advanced
+    description: The renewal stops with a system error. Raise an IT ticket with the right details and pend the work item.
+    overrides: {}
+    path: [open_work_item, member_matches, policy_active, start_renewal, address_matches, update_renewal, system_error]
+    effects:
+      rating.update: {error: "{{hidden.error.message}}"}

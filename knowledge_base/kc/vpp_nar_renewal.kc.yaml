@@ -1,0 +1,108 @@
+# Knowledge Center (KC) article: the single source of truth for this process.
+# The simulator, the Confluence viewer and the assistant all read this file.
+# Step text is copied word for word from the dummy KC sent by the client. Do not reword it.
+kc_id: KC-VPP-NAR-001
+title: VPP Non Automatic Renewal (NAR) - Process Steps and Decision Guidance
+process: vpp_nar
+product_line: homeowners
+version: "1.0"
+status: approved
+effective_date: 2026-12-01
+synthetic: true
+placeholder: false
+systems: [EWL, Process Worklist, ODOC, P&C ISO Property Location]
+keywords: [renewal, NAR, non automatic renewal, VPP, worklist, member number, physical address, fire department, rating factors, ODOC, Reach Us Out letter, IT ticket]
+summary: >-
+  How to process a work item for a VPP policy that could not be renewed automatically: check the member and policy,
+  compare the addresses, update the rating factors, submit the renewal, record it in ODOC and close the work item.
+
+steps:
+  - step: 1
+    text: Open EWL.
+  - step: 2
+    text: Open the Process Worklist.
+  - step: 3
+    text: Review the displayed worklist and select the assigned work item.
+  - step: 4
+    text: Open the supporting document associated with the work item and review all details required to complete the renewal request.
+  - step: 5
+    text: Open the member account.
+  - step: 6
+    text: Compare the Member Number in the supporting document against the Member Number displayed in the member account to ensure the correct account has been accessed.
+  - step: 7
+    branches:
+      - if: Member Number does not match
+        then:
+          - Perform a rescan of the document and revalidate the Member Number to confirm whether the mismatch was caused by an indexing or imaging issue.
+        continue_to: 8
+      - if: Member Number matches
+        then: []
+  - step: 8
+    text: Review the member account and verify whether an active VPP policy exists that is eligible for renewal.
+  - step: 9
+    branches:
+      - if: Active policy does not exist
+        then:
+          - No renewal action is required.
+          - 'Update ODOC with the comments: "No active policy exists; therefore, no renewal action was required. Work item completed."'
+          - Complete the work item.
+        continue_to: 10
+      - if: Active policy exists
+        then: []
+  - step: 10
+    text: Access the member account through the Internal channel to initiate the renewal process.
+  - step: 12
+    text: Select the VPP policy and click Renew.
+  - step: 13
+    text: Compare the policy address with the physical address.
+  - step: 14
+    branches:
+      - if: Policy address does not match with physical address
+        then:
+          - Generate and send the "Reach Us Out" letter informing the member of the address discrepancy.
+          - 'Update ODOC with the comments: "Policy address does not match physical address. Reach Us Out letter sent. Work item completed with no renewal action taken."'
+          - Complete the work item.
+        continue_to: 15
+      - if: Policy address matches with physical address
+        then: []
+  - step: 15
+    text: Review and update all required Rating Factors based on the information available in the member account and supporting documentation. Ensure all fields are accurately populated before proceeding.
+  - step: 16
+    text: Complete the renewal transaction up to the submission stage and monitor the system for any processing errors or interruptions.
+    branches:
+      - if: Renewal process pauses with a system error
+        then:
+          - Raise an IT ticket with all relevant details, including member information, policy details, and the observed error message.
+          - Pend the work item for 2 business days and recheck after 2 days.
+        continue_to: 17
+      - if: Renewal process goes through without any system errors
+        then: []
+  - step: 17
+    text: Click Submit to finalize and process the renewal transaction. Verify that the policy status reflects a successful renewal.
+  - step: 18
+    text: 'Update ODOC with all actions performed during processing. ODOC comment: "Renewal completed successfully for Policy #XXXXX. Rating factors updated, renewal submitted, and work item completed."'
+  - step: 21
+    text: Complete and close the work item in the Process Worklist application.
+
+# The "Screens & process flow" tab of the client's workbook: what each EWL screen is for and the on-screen instruction.
+screens:
+  - {id: "1", name: Enterprise Worklist, callouts: ["Click on the search icon to load all the work pertaining to a particular process", "Once you click the process name - that particular work item gets opened"]}
+  - {id: "2", name: Enterprise Worklist - work item details, callouts: ["Click on the member no. to open the conversant page where the activity is performed", "Select the hyperlink to open the document attached with the work item, to get to know the details required to process"]}
+  - {id: "3", name: Supporting document, callouts: []}
+  - {id: "4", name: Conversant - channel, callouts: ["Always select \"Internal\" as the channel - since we are non member contact"]}
+  - {id: "5", name: Conversant - member summary, callouts: ["Click the VPP policy listed in the products tab - this opens the VPP servicing application"]}
+  - {id: "6", name: VPP Servicing Application - options, callouts: ["Click on renew to process the renewal"]}
+  - {id: "7", name: VPP Servicing Application - property location, callouts: ["Update the address details and chose \"No\" for \"Always use this address at renewal\" section"]}
+  - {id: "8", name: VPP Servicing Application - item description, callouts: ["No updates in this screen, click on \"Next\""]}
+  - {id: "9", name: VPP Servicing Application - rating factors, callouts: ["Click on the plus icon to open the app launcher"]}
+  - {id: "9b", name: App launcher, callouts: ["Open P&C ISO Property Location app from app launcher"]}
+  - {id: "10", name: P&C ISO Property Location - address, callouts: ["Add the details from physical address here"]}
+  - {id: "11", name: P&C ISO Property Location - inquiry details, callouts: ["All rating factor details get populated once the address details are filled and you click on \"Continue\""]}
+  - {id: "12", name: VPP Servicing Application - rating factors update, callouts: ["Update the rating factor details from the information in P&C ISO Property Location and click \"Next\"."]}
+  - {id: "13", name: VPP Servicing Application - verification, callouts: ["Review all the information updated and click on \"Submit\"."]}
+  - {id: "14", name: VPP Servicing Application - confirmation, callouts: ["Once renewal is submitted, click on the ODOC application to update ODOC notes"]}
+  - {id: "15", name: ODOC - list, callouts: ["Continue the ODOC based on the previous ODOCs with same process name"]}
+  - {id: "16", name: ODOC - details, callouts: ["Click on \"Continue\" and update all the actions taken"]}
+  - {id: "17", name: ODOC - update form, callouts: ["Once all entries are filled - click on submit"]}
+  - {id: "18", name: ODOC - confirmation, callouts: ["Once ODOC is updated, go to the Enterprise Worklist screen to take the final action"]}
+  - {id: "19", name: Enterprise Worklist - take action, callouts: []}

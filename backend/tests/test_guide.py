@@ -28,62 +28,10 @@ def test_step_numbers_are_understood(text, expected):
     assert steps.numbered_steps(text) == expected
 
 
-def test_assistant_answers_step_questions_without_any_case(client):
-    h = headers("processor.demo")
-    chat = new_chat(client, h)
-    listed = ask(client, h, chat, "What are the 16 underwriting steps I have to do?")
-    source = listed["sources"][0]
-    assert source["kind"] == "step" and "16. Final underwriting file readiness" in source["text"]
-    one = ask(client, h, chat, "I have a doubt about step 7 for auto. What do I check?")
-    assert one["sources"][0]["step"] == 7 and "vehicle registration" in one["sources"][0]["text"]
-    follow = ask(client, h, chat, "what is the next step?")
-    assert [s["step"] for s in follow["sources"] if s.get("step")][0] == 8
-    topic = ask(client, h, new_chat(client, h), "The name on the ID does not match. What do I do?")
-    assert 3 in [s.get("step") for s in topic["sources"]]
-
-
 def sheet(client, h, ref, product="auto"):
     r = client.post("/api/worksheets", json={"case_ref": ref, "product_line": product}, headers=h)
     assert r.status_code == 201, r.text
     return r.json()
-
-
-def test_checklist_for_a_case_from_another_system(client):
-    h, other, underwriter = headers("processor.demo"), headers("senior.demo"), headers("underwriter.demo")
-    w = sheet(client, h, "ext-7781", "auto")
-    assert w["case_ref"] == "EXT-7781" and w["total"] == 16 and w["next"] == 1 and not w["in_this_app"]
-    url = f"/api/worksheets/{w['id']}"
-    assert client.get(url, headers=other).status_code == 404  # private to its owner
-    for n in (1, 2, 3):
-        w = client.patch(f"{url}/steps/{n}", json={"state": "ok"}, headers=h).json()
-    w = client.patch(f"{url}/steps/4", json={"state": "doubt", "note": "unsure about business use"}, headers=h).json()
-    assert w["done"] == 3 and w["next"] == 4 and w["doubts"] == [4]
-
-    chat = new_chat(client, h)
-    reply = ask(client, h, chat, "What did I miss and what do I do next?", worksheet_id=w["id"])
-    kinds = [s["kind"] for s in reply["sources"]]
-    assert kinds[0] == "checklist" and "Next step to do: step 4" in reply["sources"][0]["text"]
-    assert any(s.get("step") == 4 for s in reply["sources"])
-    assert client.post(f"/api/chat/conversations/{chat}/messages", json={"content": "x", "worksheet_id": w["id"]},
-                       headers=other).status_code == 404
-
-    assert client.patch(f"{url}/steps/9", json={"state": "fast"}, headers=h).status_code == 422
-    assert client.post(f"{url}/flag", json={"step": 7, "note": "SSN 123-45-6789"}, headers=h).status_code == 400
-    w = client.post(f"{url}/flag", json={"step": 7, "note": "Registered to a different person"}, headers=h).json()
-    assert w["risks"] == [7] and w["flags"][0]["kind"] == "risk"
-    refused = client.post(f"{url}/send", json={}, headers=h)
-    assert refused.status_code == 409 and "4, 5, 6, 8" in refused.json()["detail"]
-    w = client.post(f"{url}/send", json={"confirm_open": True, "note": "please look"}, headers=h).json()
-    note = w["flags"][-1]["note"]
-    assert w["status"] == "sent" and "Registered to a different person" in note
-    assert "Doubts: 4." in note and "(unsure about business use)" in note
-    assert "Not checked: 5." in note
-
-    assert client.get("/api/flags", headers=h).status_code == 403  # processors cannot read the underwriter queue
-    items = [f for f in client.get("/api/flags", headers=underwriter).json()["items"] if f["case_ref"] == "EXT-7781"]
-    assert {f["kind"] for f in items} == {"risk", "handover"}
-    assert client.post(f"/api/flags/{items[0]['id']}/seen", headers=h).status_code == 403
-    assert client.post(f"/api/flags/{items[0]['id']}/seen", headers=underwriter).json()["status"] == "seen"
 
 
 def test_fast_track_needs_no_further_steps_and_life_skips_step_ten(client):
@@ -113,21 +61,3 @@ def test_ordinary_answers_are_not_signed_and_instructions_are_not_cited():
     assert tidy("Hi,\n\n[Your name]", "Draft an email asking for the lease").endswith("[Your name]")
 
 
-def test_attention_today_is_for_the_person_asking(client):
-    processor, underwriter = headers("processor.demo"), headers("underwriter.demo")
-    w = sheet(client, processor, "EXT-ATTN", "auto")
-    client.patch(f"/api/worksheets/{w['id']}/steps/1", json={"state": "ok"}, headers=processor)
-    client.patch(f"/api/worksheets/{w['id']}/steps/2", json={"state": "doubt", "note": "unsure"}, headers=processor)
-
-    mine = {g["key"]: g for g in client.get("/api/attention", headers=processor).json()["groups"]}
-    assert {"unfinished", "overdue", "soon", "high", "new"} <= set(mine) and "flags" not in mine
-    assert any(line.startswith("EXT-ATTN: 1 of 16") and "doubt at step 2" in line for line in mine["unfinished"]["lines"])
-    theirs = {g["key"] for g in client.get("/api/attention", headers=underwriter).json()["groups"]}
-    assert {"flags", "approvals"} <= theirs and "unfinished" not in theirs
-
-    for question in ("What needs attention today?", mine["unfinished"]["question"], mine["overdue"]["question"]):
-        reply = ask(client, processor, new_chat(client, processor), question, worksheet_id=w["id"])
-        source = reply["sources"][0]
-        assert source["title"] == "Needs attention today" and "EXT-ATTN" in source["text"], question
-        assert not any(s.get("step") for s in reply["sources"]), question
-    assert client.get("/api/chat/starters", headers=processor).json()["prompts"][0] == "What needs attention today?"

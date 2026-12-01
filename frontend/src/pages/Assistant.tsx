@@ -285,7 +285,6 @@ export default function Assistant({ user, theme, onToggleTheme, palette, onNextP
           <button type="button" className="icon only-narrow" onClick={() => setDrawer(true)} aria-label="Open chat list"><Icon name="menu" /></button>
           <h1>{current?.title ?? "New chat"}</h1>
           {aboutCase && <Link className="case-chip" to={`/${aboutCase.startsWith("CLM") ? "claims" : "applications"}/${aboutCase}`}>{aboutCase}</Link>}
-          <button type="button" className="guide-toggle" aria-pressed={showGuide} onClick={() => { setGuide(!showGuide); setPanel(null); }}>16-step checklist</button>
           {starters && <span className={`mode${starters.mode === "gemini" ? " live" : ""}`}>{starters.mode === "gemini" ? "Gemini" : "Offline mode"}</span>}
         </header>
 

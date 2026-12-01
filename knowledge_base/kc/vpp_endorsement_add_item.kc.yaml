@@ -1,0 +1,24 @@
+# PLACEHOLDER KC. Invented so the Confluence search has more than one article to choose from.
+# Replace with the client's real article when it is available.
+kc_id: KC-VPP-END-002
+title: VPP Endorsement - Add a Scheduled Item
+process: vpp_endorsement
+product_line: homeowners
+version: "1.0"
+status: approved
+effective_date: 2026-12-01
+synthetic: true
+placeholder: true
+systems: [EWL, Process Worklist, ODOC]
+keywords: [endorsement, add item, scheduled item, VPP, valuable personal property]
+summary: Placeholder article for adding a scheduled item to an existing VPP policy.
+steps:
+  - {step: 1, text: Open EWL.}
+  - {step: 2, text: Open the Process Worklist and select the assigned endorsement work item.}
+  - {step: 3, text: Open the supporting document and note the item description and appraised value.}
+  - {step: 4, text: Open the member account and confirm the Member Number matches the document.}
+  - {step: 5, text: Select the VPP policy and click Endorse.}
+  - {step: 6, text: Add the item description and appraised value, then click Next.}
+  - {step: 7, text: Review the premium change and click Submit.}
+  - {step: 8, text: Update ODOC with the actions taken and complete the work item.}
+screens: []

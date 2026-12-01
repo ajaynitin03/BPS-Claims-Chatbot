@@ -1,0 +1,214 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { api, useAction, useApi } from "../api";
+import Confluence from "../sim/Confluence";
+import Ewl from "../sim/Ewl";
+import { ErrorNote, PageHead, State, Tag, useAppContext, when } from "../components/ui";
+import "../styles/simulator.css";
+
+const MODES: [string, string, string][] = [
+  ["guided", "Guided", "On-screen instructions from the KC and an explanation of every mistake."],
+  ["practice", "Practice", "No instructions. You are told when something is not right and which KC step to re-read."],
+  ["test", "Test", "No instructions and no feedback. You see your score at the end."],
+];
+
+/** Scenario list and past attempts. */
+export default function Simulator() {
+  const { user } = useAppContext();
+  const navigate = useNavigate();
+  const [everyone, setEveryone] = useState(false);
+  const { data: sc, error, loading } = useApi("/sim/scenarios");
+  const { data: mine, reload } = useApi(`/sim/sessions${everyone ? "?everyone=true" : ""}`);
+  const action = useAction();
+  const reviewer = user.role === "supervisor" || user.role === "admin";
+  useEffect(() => { reload(); }, [everyone, reload]);
+
+  async function start(scenario_id: string, mode: string) {
+    const r = await action.run(scenario_id + mode, () => api("/sim/sessions", { method: "POST", json: { scenario_id, mode } }));
+    if (r) navigate(`/simulator/${r.ref}`);
+  }
+
+  return (
+    <>
+      <PageHead eyebrow="Practise the process exactly as the KC describes it" title="Simulator" />
+      <ErrorNote error={action.error} />
+      <div className="panel">
+        <header><h2>How it works</h2></header>
+        <p className="small">EWL is on the left and Confluence is on the right, as at work. The KC is the only thing to look at when you are unsure. You pass by reaching the pass mark and getting the critical steps right.</p>
+        <ul className="modes">{MODES.map(([k, t, d]) => <li key={k}><b>{t}</b><span className="small muted">{d}</span></li>)}</ul>
+      </div>
+      <State loading={loading} error={error}>
+        {sc && (
+          <div className="sim-cards">
+            {sc.scenarios.map((s: any) => (
+              <article className="panel sim-card" key={s.id}>
+                <header><h2>{s.title}</h2><span className="tag plain idle">{s.difficulty}</span></header>
+                <p className="small">{s.description}</p>
+                <div className="small muted mono">{s.kc_id}</div>
+                <div className="btns">{MODES.map(([k, t]) => <button key={k} className={k === "guided" ? "primary" : ""} disabled={!!action.busy} onClick={() => start(s.id, k)}>{t}</button>)}</div>
+              </article>
+            ))}
+          </div>
+        )}
+      </State>
+      <div className="panel">
+        <header>
+          <h2>{everyone ? "All attempts" : "My attempts"}</h2>
+          {reviewer && <label className="small"><input type="checkbox" checked={everyone} onChange={(e) => setEveryone(e.target.checked)} /> Show everyone</label>}
+        </header>
+        {mine && mine.sessions.length === 0 && <div className="empty">No attempts yet.</div>}
+        {mine && mine.sessions.length > 0 && (
+          <div className="table-wrap" tabIndex={0}><table>
+            <thead><tr><th>Started</th>{everyone && <th>Trainee</th>}<th>Scenario</th><th>Mode</th><th>Score</th><th>Result</th></tr></thead>
+            <tbody>{mine.sessions.map((s: any) => (
+              <tr key={s.ref} className="link" onClick={() => navigate(s.status === "finished" ? `/simulator/${s.ref}/result` : `/simulator/${s.ref}`)}>
+                <td>{when(s.started_at)}</td>{everyone && <td>{s.display_name}</td>}<td>{s.scenario_title}</td><td>{s.mode}</td>
+                <td className="mono">{s.score ?? "—"}</td>
+                <td>{s.status !== "finished" ? <span className="tag plain review">In progress</span> : <Tag value={s.passed ? "PASS" : "FAIL"} text={s.passed ? "Passed" : "Not passed"} />}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** The full-screen working view: EWL on the left, Confluence on the right. */
+export function SimRun() {
+  const { ref } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAppContext();
+  const [session, setSession] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<any>(null);
+  const [progress, setProgress] = useState<any>(null);
+  const [next, setNext] = useState<any>(null);
+  const [wide, setWide] = useState(false);
+
+  useEffect(() => {
+    api(`/sim/sessions/${ref}`).then((s) => {
+      if (s.status === "finished") navigate(`/simulator/${ref}/result`, { replace: true });
+      setSession(s); setProgress(s.progress ?? null);
+    }).catch((e) => setError(e.message));
+  }, [ref, navigate]);
+
+  const send = useCallback(async (action: string, value?: any) => {
+    try {
+      const r = await api(`/sim/sessions/${ref}/actions`, { method: "POST", json: { action, value: value ?? null } });
+      if (!action.startsWith("kc.") && !action.startsWith("nav.")) { setFeedback(r.feedback ?? null); setNext(r.next ?? null); }
+      if (r.progress) setProgress(r.progress);
+      if (r.completed) navigate(`/simulator/${ref}/result`);
+      return r;
+    } catch (e) { setError((e as Error).message); return null; }
+  }, [ref, navigate]);
+
+  async function finish() {
+    if (!window.confirm("Finish now? Anything you have not done will be marked as missed.")) return;
+    try { await api(`/sim/sessions/${ref}/finish`, { method: "POST" }); navigate(`/simulator/${ref}/result`); } catch (e) { setError((e as Error).message); }
+  }
+
+  if (error && !session) return <div className="main"><ErrorNote error={error} /><Link to="/simulator">Back to the simulator</Link></div>;
+  if (!session) return <div className="main" aria-busy="true"><div className="skeleton" /></div>;
+  const mode = session.mode as string;
+
+  return (
+    <div className="sim-run">
+      <header className="sim-top">
+        <Link to="/simulator" className="ghost" onClick={(e) => { if (!window.confirm("Leave the exercise? Your attempt stays open and you can come back to it.")) e.preventDefault(); }}>← Leave</Link>
+        <div><b>{session.scenario.title}</b><span className="small muted"> · {session.kc_title}</span></div>
+        <span className={`tag plain ${mode === "test" ? "decline" : mode === "practice" ? "review" : "pass"}`}>{mode}</span>
+        {progress && <span className="small muted">{progress.done} of {progress.total} checks reached</span>}
+        <span className="grow" />
+        {session.assistant_allowed && <a href="/assistant" target="_blank" rel="noreferrer" className="small">Ask the assistant ↗</a>}
+        <button onClick={() => setWide(!wide)}>{wide ? "Show Confluence" : "Focus EWL"}</button>
+        <button className="primary" onClick={finish}>Finish</button>
+      </header>
+      {error && <ErrorNote error={error} />}
+      {feedback && (
+        <div className={`notice ${feedback.level === "ok" ? "" : "warn"} sim-feedback`} role="status">
+          <b>{feedback.level === "ok" ? "✓ " : "! "}{feedback.message}</b>
+          {feedback.expected && Object.keys(feedback.expected).length > 0 && <div className="small">Expected: {Object.entries(feedback.expected).map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`).join(" · ")}</div>}
+          {feedback.kc?.map((k: any) => <div className="small" key={k.step}>KC step {k.step}: {k.text}</div>)}
+        </div>
+      )}
+      {mode === "guided" && next && !feedback?.kc && <div className="sim-next small">Next: {next.label} <span className="muted">(KC step {next.kc.map((k: any) => k.step).join(", ")})</span></div>}
+      <div className={`sim-split ${wide ? "wide" : ""}`}>
+        <Ewl data={session.public} me={user.display_name} callouts={session.callouts} send={send} locked={false} />
+        {!wide && <Confluence onLog={(a, v) => { void send(a, v); }} />}
+      </div>
+    </div>
+  );
+}
+
+/** What the trainee got right, what they missed, and which KC step to re-read. */
+export function SimResult() {
+  const { ref } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAppContext();
+  const { data: r, error, loading } = useApi(`/sim/sessions/${ref}/result`);
+  const action = useAction();
+  const [open, setOpen] = useState<string | null>(null);
+  const reviewer = user.role === "supervisor" || user.role === "admin";
+
+  async function again() {
+    const s = await action.run("again", () => api("/sim/sessions", { method: "POST", json: { scenario_id: r.scenario.id, mode: r.mode } }));
+    if (s) navigate(`/simulator/${s.ref}`);
+  }
+  const mark: Record<string, [string, string]> = { correct: ["pass", "✓"], partial: ["review", "~"], incorrect: ["decline", "✕"], skipped: ["review", "»"], missed: ["decline", "–"] };
+
+  return (
+    <>
+      <PageHead eyebrow={r ? `${r.scenario.title} · ${r.mode} mode` : "Result"} title="Your result">
+        <button onClick={() => navigate("/simulator")}>Back to scenarios</button>
+        {r && <button className="primary" disabled={!!action.busy} onClick={again}>Try again</button>}
+      </PageHead>
+      <ErrorNote error={action.error} />
+      <State loading={loading} error={error}>
+        {r && (
+          <>
+            <div className="panel sim-score">
+              <div className={`big ${r.passed ? "pass" : "fail"}`}>{r.score}<small>/100</small></div>
+              <div>
+                <Tag value={r.passed ? "PASS" : "FAIL"} text={r.passed ? "Passed" : "Not passed"} />
+                <p className="small">Pass mark {r.pass_mark}. {r.failed_on_critical ? "A critical step was not done correctly, so this attempt cannot pass whatever the score." : r.passed ? "Well done." : "The score is below the pass mark."}</p>
+                <p className="small muted">{r.wrong_actions} action{r.wrong_actions === 1 ? "" : "s"} outside the process{r.penalty ? ` (−${r.penalty} points)` : ""} · {r.kc_lookups} KC lookup{r.kc_lookups === 1 ? "" : "s"} · {Math.round(r.duration_seconds / 60)} min</p>
+              </div>
+            </div>
+            <div className="panel">
+              <header><h2>Step by step</h2><span className="small muted">Open a row to see the KC wording</span></header>
+              <div className="table-wrap" tabIndex={0}><table>
+                <thead><tr><th /><th>What the KC asks for</th><th>KC step</th><th>Points</th></tr></thead>
+                <tbody>{r.items.map((i: any) => {
+                  const [tone, glyph] = mark[i.status] ?? ["idle", "•"];
+                  const wrong = i.status !== "correct";
+                  return (
+                    <>
+                      <tr key={i.id} className="link" onClick={() => setOpen(open === i.id ? null : i.id)}>
+                        <td><span className={`tag plain ${tone}`}>{glyph}</span></td>
+                        <td>{i.label}{i.critical && <span className="tag plain idle" style={{ marginLeft: 8 }}>critical</span>}</td>
+                        <td className="mono">{i.kc.map((k: any) => k.step).join(", ")}</td>
+                        <td className="mono">{i.earned} / {i.weight}</td>
+                      </tr>
+                      {(open === i.id || wrong) && (
+                        <tr key={i.id + "d"} className="detail"><td /><td colSpan={3}>
+                          {wrong && <div className="small"><b>{i.status === "skipped" ? "You skipped this step." : i.status === "missed" ? "You did not get to this step." : "Not entered correctly."}</b>{Object.keys(i.expected).length > 0 && <> Expected {Object.entries(i.expected).map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`).join(" · ")}.</>}{Object.keys(i.entered).length > 0 && <> You entered {Object.entries(i.entered).map(([k, v]) => `${k.replaceAll("_", " ")}: ${String(v)}`).join(" · ")}.</>}</div>}
+                          {i.kc.map((k: any) => <div className="small muted" key={k.step}>KC step {k.step}: {k.text}</div>)}
+                        </td></tr>
+                      )}
+                    </>
+                  );
+                })}</tbody>
+              </table></div>
+            </div>
+            {reviewer && r.assumptions?.length > 0 && (
+              <div className="panel"><header><h2>Notes for trainers</h2></header>
+                <p className="small muted">The simulator makes these assumptions. Confirm them with the client.</p>
+                <ul className="small">{r.assumptions.map((a: string) => <li key={a}>{a}</li>)}</ul></div>
+            )}
+          </>
+        )}
+      </State>
+    </>
+  );
+}

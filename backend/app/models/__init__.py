@@ -21,7 +21,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True)
     display_name: Mapped[str] = mapped_column(String(128))
-    role: Mapped[str] = mapped_column(String(32))  # processor | underwriter | supervisor | admin
+    role: Mapped[str] = mapped_column(String(32))  # trainee | processor | underwriter | supervisor | admin
     authority_level: Mapped[int] = mapped_column(Integer, default=0)  # 0 none, 1-3 underwriting authority
     password_hash: Mapped[str] = mapped_column(String(256), default="")
     failed_attempts: Mapped[int] = mapped_column(Integer, default=0)
@@ -479,3 +479,40 @@ class RiskFlag(Base):
     status: Mapped[str] = mapped_column(String(8), default="open")  # open | seen
     seen_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SimSession(Base):
+    """One attempt at a simulator scenario. The scored result is stored once, when the attempt ends."""
+    __tablename__ = "sim_sessions"
+    __table_args__ = (Index("ix_sim_user", "username"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref: Mapped[str] = mapped_column(String(32), unique=True)
+    username: Mapped[str] = mapped_column(String(64))
+    display_name: Mapped[str] = mapped_column(String(128))
+    scenario_id: Mapped[str] = mapped_column(String(48))
+    kc_id: Mapped[str] = mapped_column(String(48))
+    mode: Mapped[str] = mapped_column(String(12))  # guided | practice | test
+    status: Mapped[str] = mapped_column(String(12), default="active")  # active | finished
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    passed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    events: Mapped[list[SimEvent]] = relationship(back_populates="session", cascade="all, delete-orphan",
+                                                  order_by="SimEvent.seq")
+
+
+class SimEvent(Base):
+    """Everything the trainee did, in order. Replaying these rebuilds the session exactly."""
+    __tablename__ = "sim_events"
+    __table_args__ = (UniqueConstraint("session_id", "seq"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("sim_sessions.id", ondelete="CASCADE"))
+    seq: Mapped[int] = mapped_column(Integer)
+    action: Mapped[str] = mapped_column(String(64))
+    value: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    kind: Mapped[str] = mapped_column(String(12))  # info | graded | retry | unexpected
+    item_id: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    credit: Mapped[float | None] = mapped_column(Float, nullable=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    session: Mapped[SimSession] = relationship(back_populates="events")

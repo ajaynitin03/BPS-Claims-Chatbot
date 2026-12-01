@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import applications, auth, chat, claims, guide, platform
+from app.api import applications, auth, chat, claims, guide, platform, simulator
 from app.core.config import get_settings
 from app.db.session import SessionLocal, create_all
 from app.models import User
@@ -24,6 +24,7 @@ from app.services.knowledge import vectors
 from app.services.knowledge.ingest import sync_knowledge
 from app.services.retention import purge
 from app.services.rules.registry import get_registry
+from app.services.simulator import config as sim_config
 from app.services.synthetic.seed import reset_demo_data
 
 log = logging.getLogger("copilot")
@@ -60,6 +61,7 @@ async def lifespan(_: FastAPI):
         raise RuntimeError("This prototype only supports DEMO_ONLY=true and ALLOW_REAL_DATA=false.")
     get_registry()  # invalid configuration stops startup
     get_governance()
+    sim_config.check()  # the simulator answer key must agree with the KC
     create_all()
     with SessionLocal() as db:
         empty = db.query(User).count() == 0
@@ -116,7 +118,8 @@ async def request_context(request: Request, call_next):
         correlation_id.reset(token)
 
 
-for r in (auth.router, platform.public, platform.router, applications.router, claims.router, chat.router, guide.router):
+for r in (auth.router, platform.public, platform.router, applications.router, claims.router, chat.router, guide.router,
+          simulator.router, simulator.kc_router):
     app.include_router(r)
 
 
