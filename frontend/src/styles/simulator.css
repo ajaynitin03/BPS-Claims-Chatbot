@@ -1,24 +1,25 @@
 /* Simulator screens around the EWL and Confluence panes. */
-.sim-score { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
-.sim-score .big { font: 600 56px/1 var(--font); letter-spacing: -.02em; }
-.sim-score .big small { font-size: 18px; font-weight: 400; color: var(--text-3); letter-spacing: 0; }
+.sim-score { display: flex; gap: 32px; align-items: center; flex-wrap: wrap; }
+.sim-score .big { font: 500 72px/1 var(--serif); letter-spacing: -.02em; }
+.sim-score .big small { font-size: 22px; font-weight: 400; color: var(--text-3); letter-spacing: 0; }
 .sim-score .big.pass { color: var(--ok); } .sim-score .big.fail { color: var(--bad); }
 
-.sim-run { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg); }
-.sim-top { display: flex; align-items: center; gap: 14px; padding: 8px 16px; min-height: 48px; background: var(--nav); color: #fff; flex-wrap: wrap; }
-.sim-top b { font-weight: 600; } .sim-top .muted { color: #9fb0c8; }
-.sim-top a { color: #cfe0f7; }
-.sim-top a.back { text-decoration: none; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, .3); border-radius: var(--radius); color: #fff; }
-.sim-top a.back:hover { background: rgba(255, 255, 255, .12); }
-.sim-top button { height: 30px; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .3); color: #fff; }
-.sim-top button:hover:not(:disabled) { background: rgba(255, 255, 255, .2); color: #fff; border-color: rgba(255, 255, 255, .5); }
-.sim-top button.primary { background: #fff; color: var(--nav); border-color: #fff; }
-.sim-top button.primary:hover:not(:disabled) { background: #e6edf7; color: var(--nav); }
-.sim-top :focus-visible { outline-color: #fff; }
-.sim-feedback, .sim-next { margin: 8px 16px 0; }
-.sim-next { padding: 6px 12px; background: var(--info-wash); border: 1px solid #c4d7f1; border-radius: var(--radius); }
-.sim-split { flex: 1; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: 12px; padding: 12px 16px; min-height: 0; }
+.sim-run { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--paper); }
+.sim-top { display: flex; align-items: center; gap: 14px; padding: 8px 18px; min-height: 52px; background: var(--navy); color: #fff; flex-wrap: wrap; border-bottom: 2px solid var(--brass); }
+.sim-top b { font: 500 17px var(--serif); } .sim-top .muted { color: var(--rail-dim); }
+.sim-top a { color: var(--brass-soft); }
+.sim-top a.back { text-decoration: none; padding: 5px 12px; border: 1px solid var(--navy-line); border-radius: var(--radius); color: #fff; transition: background .2s, border-color .2s; }
+.sim-top a.back:hover { background: var(--navy-2); border-color: var(--brass); color: #fff; }
+.sim-top button { height: 32px; background: transparent; border-color: var(--navy-line); color: #fff; }
+.sim-top button:hover:not(:disabled) { background: var(--navy-2); color: #fff; border-color: var(--brass-soft); }
+.sim-top button.primary { background: var(--brass); color: var(--navy); border-color: var(--brass); }
+.sim-top button.primary:hover:not(:disabled) { background: var(--brass-soft); color: var(--navy); box-shadow: none; }
+.sim-top :focus-visible { outline-color: var(--brass-soft); }
+.sim-feedback, .sim-next { margin: 10px 18px 0; }
+.sim-next { padding: 7px 14px; background: var(--brass-wash); border: 1px solid #ead9ad; border-radius: var(--radius); animation: settle .3s var(--ease) both; }
+.sim-split { flex: 1; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: 14px; padding: 14px 18px; min-height: 0; }
 .sim-split.wide { grid-template-columns: 1fr; }
+.sim-split > * { animation: settle .45s var(--ease) both; } .sim-split > :nth-child(2) { animation-delay: 80ms; }
 @media (max-width: 1100px) { .sim-split { grid-template-columns: 1fr; overflow: auto; } .sim-run { height: auto; min-height: 100vh; } }
 
 /* The EWL and Confluence panes keep their own plain look, so buttons there size to their content. */

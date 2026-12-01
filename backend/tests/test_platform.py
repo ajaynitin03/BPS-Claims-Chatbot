@@ -168,3 +168,11 @@ def test_the_cleanup_migration_upgrades_an_old_database(tmp_path):
         assert not ({"applications", "claims", "worksheets", "jobs", "workflow_runs"} & set(after.get_table_names()))
         assert "authority_level" not in {c["name"] for c in after.get_columns("users")}
         assert connection.execute(sa.text("SELECT username FROM users")).scalar() == "old.user"
+
+
+def test_trainees_cannot_read_the_audit_trail_through_the_api(client):
+    from tests.conftest import headers
+    h = headers("trainee.demo")
+    for path in ("/api/audit", "/api/audit/verify", "/api/ai-runs/1"):
+        assert client.get(path, headers=h).status_code == 403
+    assert client.get("/api/audit", headers=headers("processor.demo")).status_code == 200

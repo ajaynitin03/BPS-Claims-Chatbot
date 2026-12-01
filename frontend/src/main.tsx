@@ -1,5 +1,7 @@
+import "@fontsource-variable/source-serif-4";
+import "@fontsource-variable/source-sans-3";
 import "./styles/app.css";
-import { Component, ReactNode, StrictMode, useCallback, useEffect, useRef, useState } from "react";
+import { Component, ReactNode, StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { api, toast, useAction } from "./api";
@@ -17,33 +19,6 @@ const navFor = (role: string): [string, string][] => [
   ["/assistant", "Assistant"], ["/knowledge", "Knowledge Center"],
   ...(role === "trainee" ? [] : [["/audit", "Audit log"] as [string, string]]),
 ];
-
-function UserMenu({ user, canReset, onReset, onSignOut, busy }: { user: any; canReset: boolean; onReset: () => void; onSignOut: () => void; busy: boolean }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", key); };
-  }, [open]);
-  return (
-    <div className="user-menu" ref={box}>
-      <button className="user-button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="initial" aria-hidden>{user.display_name[0]}</span>
-        <span className="who"><b>{user.display_name}</b><small>{user.role}</small></span>
-      </button>
-      {open && (
-        <div className="menu-pop" role="menu">
-          {canReset && <button role="menuitem" disabled={busy} onClick={() => { setOpen(false); onReset(); }}>Reset demo data</button>}
-          <button role="menuitem" onClick={() => { setOpen(false); onSignOut(); }}>Sign out</button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 function App() {
   const [user, setUser] = useState<any>(undefined); // undefined = checking, null = signed out
@@ -103,28 +78,35 @@ function App() {
     <AppContext.Provider value={{ meta, user, refreshCounts }}>
       <div className={`frame${inAssistant ? " fixed" : ""}`}>
         {banner}
-        <header className="topbar">
-          <NavLink to="/" className="product" aria-label="Home"><b>KC Trainer</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></NavLink>
-          <nav aria-label="Main">{navFor(user.role).map(([to, text]) => <NavLink key={to} to={to}>{text}</NavLink>)}</nav>
-          <span className="grow" />
-          <button className="search-button" onClick={() => setPalette(true)} aria-label="Search the Knowledge Center and pages">Search <kbd>Ctrl K</kbd></button>
-          <UserMenu user={user} canReset={canReset} onReset={resetData} onSignOut={signOut} busy={!!reset.busy} />
-        </header>
-        <ErrorNote error={reset.error} />
-        {inAssistant ? <Assistant user={user} /> : (
-          <main className="main">
-            <div className="page" key={location.pathname}>
-              <Routes>
-                <Route path="/" element={<Navigate to={SIMULATOR_ROLES.includes(user.role) ? "/simulator" : "/assistant"} replace />} />
-                <Route path="/simulator" element={<Simulator />} />
-                <Route path="/simulator/:ref/result" element={<SimResult />} />
-                <Route path="/knowledge" element={<Knowledge />} />
-                <Route path="/audit" element={<Audit />} />
-                <Route path="*" element={<div className="empty">This page does not exist.</div>} />
-              </Routes>
+        <div className="shell">
+          <aside className="rail">
+            <NavLink to="/" className="product" aria-label="Home"><b>KC Trainer</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></NavLink>
+            <nav aria-label="Main">{navFor(user.role).map(([to, text]) => <NavLink key={to} to={to}>{text}</NavLink>)}</nav>
+            <div className="rail-foot">
+              <button className="rail-button" onClick={() => setPalette(true)}>Search <kbd>Ctrl K</kbd></button>
+              {canReset && <button className="rail-button" disabled={!!reset.busy} onClick={resetData}>{reset.busy ? "Resetting…" : "Reset demo data"}</button>}
+              <div className="persona"><span className="initial" aria-hidden>{user.display_name[0]}</span><span><b>{user.display_name}</b><small>{user.role}</small></span></div>
+              <button className="rail-button" onClick={signOut}>Sign out</button>
             </div>
-          </main>
-        )}
+          </aside>
+          <div className="content">
+            <ErrorNote error={reset.error} />
+            {inAssistant ? <Assistant user={user} /> : (
+              <main className="main">
+                <div className="page" key={location.pathname}>
+                  <Routes>
+                    <Route path="/" element={<Navigate to={SIMULATOR_ROLES.includes(user.role) ? "/simulator" : "/assistant"} replace />} />
+                    <Route path="/simulator" element={<Simulator />} />
+                    <Route path="/simulator/:ref/result" element={<SimResult />} />
+                    <Route path="/knowledge" element={<Knowledge />} />
+                    <Route path="/audit" element={<Audit />} />
+                    <Route path="*" element={<div className="empty">This page does not exist.</div>} />
+                  </Routes>
+                </div>
+              </main>
+            )}
+          </div>
+        </div>
       </div>
       {palette && <CommandPalette onClose={close} />}
       {toasts}

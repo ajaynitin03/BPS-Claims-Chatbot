@@ -84,7 +84,7 @@ def knowledge_doc(doc_id: str, version: str | None = None, db: Session = Depends
                          for c in sorted(d.chunks, key=lambda c: c.ordinal)]}
 
 
-@router.get("/audit")
+@router.get("/audit", dependencies=[Depends(require_role("processor"))])
 def audit_log(db: Session = Depends(get_db), entity_ref: str | None = Query(None, max_length=48),
               action: str | None = Query(None, max_length=64), actor: str | None = Query(None, max_length=64),
               page: int = Query(1, ge=1), page_size: int = Query(30, ge=1, le=100)):
@@ -100,12 +100,12 @@ def audit_log(db: Session = Depends(get_db), entity_ref: str | None = Query(None
     return {"total": total, "page": page, "page_size": page_size, "items": [ser.audit(a) for a in rows]}
 
 
-@router.get("/audit/verify")
+@router.get("/audit/verify", dependencies=[Depends(require_role("processor"))])
 def audit_verify(db: Session = Depends(get_db)):
     return verify_chain(db)
 
 
-@router.get("/ai-runs/{run_id}")
+@router.get("/ai-runs/{run_id}", dependencies=[Depends(require_role("processor"))])
 def ai_run(run_id: int, db: Session = Depends(get_db)):
     r = db.get(AIRun, run_id)
     if not r:

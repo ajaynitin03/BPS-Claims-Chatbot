@@ -24,13 +24,19 @@ export default function SignIn({ onSignedIn }: { onSignedIn: (user: any) => void
 
   return (
     <main className="signin">
+      <section className="signin-hero">
+        <span className="mark">KC Trainer</span>
+        <div>
+          <h1>Learn the process, the right way.</h1>
+          <p>Practise a work item in a simulated EWL beside the Knowledge Center, and ask an assistant that answers only from the KC and shows the step it used.</p>
+        </div>
+        <ul><li>KC-based simulator</li><li>Scored attempts</li><li>Cited answers</li><li>Tamper-evident record</li></ul>
+      </section>
       <div className="signin-card">
-        <h1>KC Trainer</h1>
-        <p className="muted">{options?.org_name ?? "USSA"} insurance operations. Practise a work item in the simulator and look up the Knowledge Center with the assistant.</p>
+        <h2>Who is at the desk?</h2>
         {down && <div className="notice error" role="alert">{down}</div>}
         {options?.quick_login && (
-          <section aria-labelledby="pick">
-            <h2 id="pick">Choose an account</h2>
+          <section>
             <ul className="accounts">
               {options.accounts.map((a: any) => (
                 <li key={a.username}>
@@ -53,7 +59,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: (user: any) => void
           </form>
         </details>
         <ErrorNote error={error} />
-        <p className="small muted">Local demonstration sign-in. Account shortcuts can be turned off with <code>DEMO_QUICK_LOGIN=false</code>.</p>
+        <p className="small muted" style={{ marginTop: 18 }}>Local demonstration sign-in with made-up data. Account shortcuts can be turned off with <code>DEMO_QUICK_LOGIN=false</code>.</p>
       </div>
     </main>
   );

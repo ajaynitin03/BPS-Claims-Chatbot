@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext, useEffect } from "react";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 
 export const AppContext = createContext<{ meta: any; user: any; refreshCounts: () => void }>({ meta: null, user: null, refreshCounts: () => {} });
 export const useAppContext = () => useContext(AppContext);
@@ -53,4 +53,22 @@ export function Overlay({ onClose, children }: { onClose: () => void; children: 
     return () => { window.removeEventListener("keydown", key); previous?.focus?.(); };
   }, [onClose]);
   return (<><div className="scrim" onClick={onClose} />{children}</>);
+}
+
+/** A number that counts up once when it appears. Screen readers get the final value straight away. */
+export function CountUp({ value }: { value: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setShown(value); return; }
+    let frame = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 900);
+      setShown(Math.round(value * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <><span aria-hidden="true">{shown}</span><span className="sr-only">{value}</span></>;
 }

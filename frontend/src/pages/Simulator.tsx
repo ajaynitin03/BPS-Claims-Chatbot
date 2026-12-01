@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, useAction, useApi } from "../api";
 import Confluence from "../sim/Confluence";
 import Ewl from "../sim/Ewl";
-import { ErrorNote, PageHead, State, Tag, Tone, useAppContext, when } from "../components/ui";
+import { CountUp, ErrorNote, PageHead, State, Tag, Tone, useAppContext, when } from "../components/ui";
 import "../styles/simulator.css";
 
 const MODES: [string, string, string][] = [
@@ -180,7 +180,7 @@ export function SimResult() {
         {r && (
           <>
             <section className="panel sim-score">
-              <div className={`big ${r.passed ? "pass" : "fail"}`}>{r.score}<small>/100</small></div>
+              <div className={`big ${r.passed ? "pass" : "fail"}`}><CountUp value={r.score} /><small>/100</small></div>
               <div>
                 <Tag tone={r.passed ? "ok" : "bad"}>{r.passed ? "Passed" : "Not passed"}</Tag>
                 <p className="small">Pass mark {r.pass_mark}. {r.failed_on_critical ? "A critical step was not done correctly, so this attempt cannot pass whatever the score." : r.passed ? "Well done." : "The score is below the pass mark."}</p>
