@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, useAction, useApi } from "../api";
 import Confluence from "../sim/Confluence";
 import Ewl from "../sim/Ewl";
@@ -41,6 +41,7 @@ export default function Simulator() {
   const { data: mine, reload } = useApi(`/sim/sessions${everyone ? "?everyone=true" : ""}`);
   const { data: prog } = useApi("/sim/progress");
   const action = useAction();
+  const wanted = new URLSearchParams(useLocation().search).get("case"); // arrived from the Academy's stories
   const reviewer = user.role === "supervisor" || user.role === "admin";
   useEffect(() => { reload(); }, [everyone, reload]);
   const path: Record<string, any> = Object.fromEntries((prog?.scenarios ?? []).map((p: any) => [p.scenario_id, p]));
@@ -85,7 +86,7 @@ export default function Simulator() {
               <tbody>{sc.scenarios.map((s: any) => {
                 const p = path[s.id];
                 return (
-                  <tr key={s.id}>
+                  <tr key={s.id} id={`case-${s.id}`} className={wanted === s.id ? "wanted" : undefined} ref={(el) => { if (el && wanted === s.id) el.scrollIntoView({ block: "center" }); }}>
                     <td><b>{s.title}</b> <span className="small muted">· {s.difficulty}</span>{s.story && <span className="story-tagline">A real person · {s.story.who}</span>}<div className="small muted">{s.description}</div></td>
                     <td className="hide-sm">{p && <><Path p={{ ...p, title: s.title }} />{p.next && <div className="tiny-text muted">Next: {p.next}</div>}</>}</td>
                     <td className="nowrap hide-sm mono">{s.target_minutes ? `${s.target_minutes} min` : "—"}</td>

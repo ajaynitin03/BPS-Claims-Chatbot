@@ -14,6 +14,20 @@ export default function Academy() {
     const a = await action.run(kind, () => api("/academy/attempts", { method: "POST", json: { kind } }));
     if (a) nav(`/academy/${kind}`);
   }
+  /** The one thing to do next, so nobody has to work out which card is theirs. */
+  function nextUp(): { text: string; label: string; go: () => void } | null {
+    if (!me) return null;
+    const left = me.practice.required.filter((r: any) => !r.passed).length;
+    switch (me.current) {
+      case "video": return { text: me.watch.percent ? "Pick the video up where you left off." : "Start with the video. It walks through every step of the KC.", label: me.watch.percent ? `Continue from ${mmss(me.watch.position)}` : "Start the video", go: () => nav("/academy/video") };
+      case "check": return { text: "The video is done. Eight quick questions to see what stuck.", label: me.check.active_ref ? "Resume the check" : "Start the check", go: () => start("check") };
+      case "practice": return { text: `${left} required case${left === 1 ? "" : "s"} left. Pass each in Test mode to open the final.`, label: "Open the simulator", go: () => nav("/simulator") };
+      case "final": return { text: "You have cleared the practice cases. The final assessment is next.", label: me.final.active_ref ? "Resume the final" : "Start the final", go: () => start("final") };
+      case "certificate": return { text: "You have passed everything. Your certificate is ready.", label: "View certificate", go: () => nav("/academy/certificate") };
+      default: return null;
+    }
+  }
+  const next = nextUp();
   return (
     <>
       <PageHead title={me?.course.title ?? "Academy"} subtitle={me ? `${me.course.level} course. ${me.course.summary}` : undefined} />
@@ -28,6 +42,12 @@ export default function Academy() {
               ))}
             </ol>
             <ErrorNote error={action.error} />
+            {next && (
+              <section className="acad-next" aria-label="Next up">
+                <div><small>Next up</small><p>{next.text}</p></div>
+                <button className="primary" disabled={!!action.busy} onClick={next.go}>{next.label}</button>
+              </section>
+            )}
             <div className="academy-grid">
               <section className={`panel acard${me.current === "video" ? " current" : ""}`}>
                 <header><h2>1. Watch the video</h2>{me.watch.done ? <Tag tone="ok">Done</Tag> : me.watch.percent > 0 ? <Tag tone="info">{me.watch.percent}% watched</Tag> : <Tag>Not started</Tag>}</header>
@@ -49,7 +69,7 @@ export default function Academy() {
                 <ul className="cases">
                   {me.practice.required.map((r: any) => <li key={r.scenario_id}><span className={r.passed ? "tick" : "open"}>{r.passed ? "✓" : "○"}</span>{r.title}{r.best != null && <small> best {r.best}%</small>}</li>)}
                 </ul>
-                {me.practice.recommended.length > 0 && <p className="fine">Also recommended: {me.practice.recommended.map((r: any) => r.title).join(", ")}.</p>}
+                {me.practice.stories.length > 0 && <p className="fine">More practice, with real people behind the cases, is listed below.</p>}
                 {!me.unlocked.practice && <p className="why">{me.locked_reason.practice}</p>}
                 <div className="row"><Link className={`button${me.unlocked.practice ? " primary" : ""}`} to="/simulator" aria-disabled={!me.unlocked.practice} onClick={(e) => { if (!me.unlocked.practice) e.preventDefault(); }}>Open the simulator</Link></div>
               </section>
@@ -70,11 +90,28 @@ export default function Academy() {
                 <div className="row"><Link className="button primary" to="/academy/certificate" aria-disabled={!me.certificate} onClick={(e) => { if (!me.certificate) e.preventDefault(); }}>View certificate</Link></div>
               </section>
             </div>
-            {me.course.story && (
-              <section className="panel acard story-film">
-                <header><h2>{me.course.story.title}</h2><Tag>Optional · {mmss(me.course.story.duration_seconds)}</Tag></header>
-                <p>{me.course.story.summary}</p>
-                <video controls preload="none" poster="/api/academy/story/poster" src="/api/academy/story" aria-label={me.course.story.title} />
+            {(me.practice.stories.length > 0 || me.course.story) && (
+              <section className="acad-stories" aria-labelledby="stories-h">
+                <header>
+                  <h2 id="stories-h">Behind every case is a person</h2>
+                  <p>The steps do not change for a sad story. How you carry them out does. These cases are optional, never needed for the certificate, and you can replay them as often as you like.</p>
+                </header>
+                <div className="acad-story-grid">
+                  {me.practice.stories.map((st: any) => (
+                    <article key={st.scenario_id} className={`acad-story${st.passed ? " cleared" : ""}`}>
+                      <small>{st.who}</small>
+                      <h3>{st.headline}</h3>
+                      <p className="fine">{st.title}{st.best != null ? ` · best ${st.best}%` : ""}</p>
+                      <Link className="button" to={`/simulator?case=${st.scenario_id}`}>{st.passed ? "Practise again" : "Meet them in the simulator"}</Link>
+                    </article>
+                  ))}
+                </div>
+                {me.course.story && (
+                  <div className="acad-film">
+                    <video controls preload="none" poster="/api/academy/story/poster" src="/api/academy/story" aria-label={me.course.story.title} />
+                    <div><h3>{me.course.story.title}</h3><Tag>Optional · {mmss(me.course.story.duration_seconds)}</Tag><p>{me.course.story.summary}</p></div>
+                  </div>
+                )}
               </section>
             )}
             <p className="fine" style={{ marginTop: 16 }}><button className="linklike" onClick={reload}>Refresh</button> The KC article this course teaches is {me.course.kc_id}. <Link to="/knowledge">Open it in the Knowledge Center</Link>.</p>

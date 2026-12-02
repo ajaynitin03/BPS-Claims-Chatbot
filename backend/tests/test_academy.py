@@ -356,3 +356,15 @@ def test_the_story_film_is_optional_and_served_to_signed_in_people(client):
     assert client.get(f"{API}/story", headers=h).headers["content-type"] == "video/mp4"
     assert client.get(f"{API}/story/poster", headers=h).status_code == 200
     assert client.get(f"{API}/story").status_code == 401
+
+
+def test_the_journey_lists_the_story_cases_without_their_care_scoring(client, clock):
+    h = headers("trainee.demo")
+    me = client.get("/api/academy/me", headers=h).json()
+    stories = me["practice"]["stories"]
+    assert {s["scenario_id"] for s in stories} == {"eleanor_ring", "priya_first_ring", "hartley_heirlooms"}
+    for s in stories:
+        assert s["who"] and s["headline"] and s["passed"] is False and s["best"] is None
+        assert set(s) == {"scenario_id", "title", "passed", "best", "who", "headline"}  # nothing about care or moments
+    # the stories are extra practice: none of them is needed to open the final or earn the certificate
+    assert not {s["scenario_id"] for s in stories} & {r["scenario_id"] for r in me["practice"]["required"]}

@@ -5,6 +5,7 @@ import { PageHead, State, Tag } from "../components/ui";
 import { mmss } from "./Academy";
 import "../styles/academy.css";
 
+const MAX_SPEED = 1.5;
 type Chapter = { start: number; end: number; title: string; stage: string; kc_steps: number[]; kc: { step: number; text: string }[] };
 type Cue = { start: number; end: number; text: string };
 
@@ -18,6 +19,7 @@ export default function AcademyVideo() {
   const [watch, setWatch] = useState<any>(null);
   const [find, setFind] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [fast, setFast] = useState(false); // told the speed was held at the most the server can count
   const resumed = useRef(false);
   const [params] = useSearchParams();
   const jump = Number(params.get("t"));
@@ -49,6 +51,12 @@ export default function AcademyVideo() {
   }, [now, chapters]);
   const activeCue = useMemo(() => cues.findIndex((c) => now >= c.start && now < c.end + 0.5), [now, cues]);
   const shown = find.trim() ? cues.filter((c) => c.text.toLowerCase().includes(find.trim().toLowerCase())) : cues;
+  /** The server counts at most 1.5x of real time, so a faster player would never reach the watch target. */
+  const holdSpeed = () => {
+    const v = video.current;
+    if (v && v.playbackRate > MAX_SPEED) { v.playbackRate = MAX_SPEED; setFast(true); }
+  };
+  const go = (i: number) => { const c = chapters[i]; if (c) seek(c.start); };
   const seek = (t: number) => { const v = video.current; if (v) { v.currentTime = t; void v.play().catch(() => {}); } };
   const cue = useRef<HTMLButtonElement | null>(null);
   useEffect(() => { if (tab === "transcript" && !find) cue.current?.scrollIntoView({ block: "nearest" }); }, [activeCue, tab, find]);
@@ -65,6 +73,7 @@ export default function AcademyVideo() {
               <video ref={video} controls preload="metadata" poster="/api/academy/poster" src="/api/academy/video"
                 onLoadedMetadata={() => { const v = video.current; if (v && !resumed.current) { if (jump > 0) v.currentTime = jump; else if (me.watch.position > 5 && me.watch.position < me.course.duration_seconds - 10) v.currentTime = me.watch.position; } resumed.current = true; }}
                 onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
+                onRateChange={holdSpeed}
                 onPause={() => void beat(false)} onEnded={() => void beat(false)} onPlay={() => void beat(true)}>
                 Your browser cannot play this video.
               </video>
@@ -73,7 +82,16 @@ export default function AcademyVideo() {
                 <span>{watch?.done ? <Tag tone="ok">Video complete</Tag> : <>{watch?.percent ?? 0}% watched, {me.watch.required_percent}% needed</>}</span>
               </div>
               {saveError && <div className="notice error" role="alert">Your progress could not be saved: {saveError}</div>}
-              <div className="now"><Tag tone="info">{chapters[current]?.stage}</Tag> <b>{chapters[current]?.title}</b></div>
+              {fast && <div className="notice" role="status">Speeds above {MAX_SPEED}× are not counted as watched, so the video is held at {MAX_SPEED}×.</div>}
+              <div className="now">
+                <span><Tag tone="info">{chapters[current]?.stage}</Tag> <b>{chapters[current]?.title}</b></span>
+                <span className="chapter-nav">
+                  <button type="button" onClick={() => go(current)} title="Back to the start of this chapter">Replay chapter</button>
+                  <button type="button" disabled={current === 0} onClick={() => go(current - 1)}>Previous</button>
+                  <button type="button" disabled={current >= chapters.length - 1} onClick={() => go(current + 1)}>Next</button>
+                </span>
+              </div>
+              {chapters[current + 1] && <p className="fine up-next">Up next, {mmss(chapters[current + 1].start)}: {chapters[current + 1].title}</p>}
               {watch?.done && <div className="notice ok-note">You have finished the video. <Link to="/academy">Go on to the knowledge check.</Link></div>}
             </div>
 

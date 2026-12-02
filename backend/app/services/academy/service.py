@@ -89,10 +89,16 @@ def practice_status(db: Session, username: str, c: Course) -> dict:
         if r.passed and r.score is not None:
             best[r.scenario_id] = max(best.get(r.scenario_id, 0), r.score)
     from app.services.simulator import config as simconfig
-    titles = {sid: s.title for sid, s in simconfig.scenarios().items()}
+    known = simconfig.scenarios()
+    titles = {sid: s.title for sid, s in known.items()}
     def card(sid: str) -> dict:
         return {"scenario_id": sid, "title": titles.get(sid, sid), "passed": sid in best, "best": best.get(sid)}
-    return {"required": [card(s) for s in required], "recommended": [card(s) for s in recommended if s in titles],
+    def story_card(sid: str) -> dict:
+        story = known[sid].story  # who it is about and the headline; never the care scoring
+        return {**card(sid), "who": story["who"], "headline": story["headline"]}
+    recommended = [s for s in recommended if s in titles]
+    return {"required": [card(s) for s in required], "recommended": [card(s) for s in recommended],
+            "stories": [story_card(s) for s in recommended if known[s].story],
             "done": all(s in best for s in required)}
 
 
