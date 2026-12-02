@@ -145,9 +145,10 @@ def _step_block(s: dict) -> str:
     lines = [f"**Step {s['step']}: {s['instruction'].split(' IF ')[0].strip()}** [{s['n']}]"]
     for branch in re.findall(r"IF .*?(?= IF |$)", s["instruction"]):
         lines.append(f"- {branch.strip()}")
-    for p in s.get("places", []):
+    for i, p in enumerate(s.get("places", [])):
         note = "; ".join(c.rstrip(".") for c in p["callouts"])
-        lines.append(f"- **Where to look:** {p['where']}" + (f". {note}." if note else "."))
+        label = "Where to look" if i == 0 else "Then"
+        lines.append(f"- **{label}:** {p['where']}" + (f". {note}." if note else "."))
     return "\n".join(lines)
 
 
