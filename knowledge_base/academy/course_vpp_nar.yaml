@@ -1,0 +1,44 @@
+# The Academy course for KC-VPP-NAR-001. Everything a trainee is taught comes from the Knowledge Center article; this file
+# only arranges it: the video and its chapters, what must be done in what order, and the pass marks.
+course_id: vpp-nar-beginner
+kc_id: KC-VPP-NAR-001
+title: VPP Non-Automatic Renewal
+level: Beginner
+summary: From the first click in EWL to closing the work item, including the three exits you must recognise.
+pass_mark: 80                      # percent, for the knowledge check and the final assessment
+video:
+  file: vpp_nar_beginner_v2.mp4
+  poster: vpp_nar_poster.jpg
+  duration_seconds: 692
+  watch_required_percent: 90       # verified by the server from the player's heartbeats, not from the browser's word
+  # chapters: start in seconds, the stage it belongs to, and the KC steps it teaches. KC step numbers are the KC's own.
+  chapters:
+    - {start: 0,   title: "Welcome",                               stage: Introduction,   kc_steps: []}
+    - {start: 16,  title: "What is a Non-Automatic Renewal?",       stage: Introduction,   kc_steps: []}
+    - {start: 52,  title: "Five terms to know",                     stage: Introduction,   kc_steps: []}
+    - {start: 88,  title: "The whole process on one page",          stage: Introduction,   kc_steps: []}
+    - {start: 144, title: "Open the work item",                     stage: Pick up,        kc_steps: [1, 2, 3]}
+    - {start: 172, title: "Read the supporting document",           stage: Pick up,        kc_steps: [4]}
+    - {start: 204, title: "Open the member account",                stage: Verify,         kc_steps: [5, 10]}
+    - {start: 232, title: "Compare the member number",              stage: Verify,         kc_steps: [6, 7]}
+    - {start: 260, title: "Check for an active VPP policy",         stage: Verify,         kc_steps: [8, 9]}
+    - {start: 292, title: "Open the policy and click Renew",        stage: Renew,          kc_steps: [12]}
+    - {start: 308, title: "Compare the addresses",                  stage: Renew,          kc_steps: [13, 14]}
+    - {start: 344, title: "Update the rating factors",              stage: Renew,          kc_steps: [15]}
+    - {start: 404, title: "Watch for system errors",                stage: Renew,          kc_steps: [16]}
+    - {start: 440, title: "Submit the renewal",                     stage: Renew,          kc_steps: [17]}
+    - {start: 460, title: "Update the ODOC",                        stage: Record & close, kc_steps: [18]}
+    - {start: 512, title: "Complete and close the work item",       stage: Record & close, kc_steps: [21]}
+    - {start: 536, title: "Recap: 14 steps, 3 exit paths",         stage: Recap,          kc_steps: []}
+    - {start: 580, title: "Knowledge check in the video",           stage: Recap,          kc_steps: []}
+    - {start: 680, title: "You are ready",                          stage: Recap,          kc_steps: []}
+practice:
+  # simulator scenarios that must be finished (at or above the pass mark, in Test mode) before the final assessment
+  required: [clean_renewal, address_mismatch, system_error]
+  recommended: [member_number_mismatch, no_active_policy, mixed_member_and_error, eleanor_ring, priya_first_ring, hartley_heirlooms]
+final:
+  questions_per_attempt: 20
+  minutes: 30
+  max_attempts_per_day: 3
+check:
+  questions_per_attempt: 8

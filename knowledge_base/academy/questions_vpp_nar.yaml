@@ -1,0 +1,405 @@
+# Assessment questions for the VPP NAR course. Every question is checked against KC-VPP-NAR-001: a test makes sure each
+# `kc_steps` number exists in the KC and that the keyed answer is a real option. Options are shuffled for every attempt.
+# `in_video: true` marks the four questions asked inside the video; they are also part of the knowledge check.
+questions:
+  - id: q01
+    stage: Introduction
+    kc_steps: []
+    in_video: false
+    q: A work item for a Non-Automatic Renewal lands on your worklist. What does that tell you?
+    options:
+      - The system could not complete the renewal by itself, so you finish it by hand.
+      - The member asked to cancel the policy.
+      - The renewal has already been completed and only needs checking.
+      - The member must call us before anything can happen.
+    answer: 0
+    why: A Non-Automatic Renewal is the case where the system cannot complete the renewal itself, so it comes to you to finish carefully and to leave a clear record.
+  - id: q02
+    stage: Pick up
+    kc_steps: [1, 2]
+    q: Where does the NAR work start?
+    options:
+      - Open EWL, then open the Process Worklist.
+      - Open Conversant and search for the member.
+      - Open the ODOC application.
+      - Open P&C ISO Property Location.
+    answer: 0
+    why: Steps 1 and 2 are to open EWL and then the Process Worklist.
+  - id: q03
+    stage: Pick up
+    kc_steps: [3]
+    q: In the worklist, which work item do you open?
+    options:
+      - The one assigned to you.
+      - The oldest one in the list.
+      - Any item for the same process.
+      - The one with the most recent due date.
+    answer: 0
+    why: Step 3 says to review the displayed worklist and select the assigned work item.
+  - id: q04
+    stage: Pick up
+    kc_steps: [4]
+    q: Why do you open the supporting document attached to the work item?
+    options:
+      - To review all the details needed to complete the renewal request.
+      - To send it to the member.
+      - To replace the member account details.
+      - To close the work item.
+    answer: 0
+    why: Step 4 is to open the supporting document and review every detail required to complete the renewal request.
+  - id: q05
+    stage: Verify
+    kc_steps: [5]
+    q: How do you open the member account from the work item?
+    options:
+      - Click the member number on the work item details page. It opens Conversant.
+      - Search the member name in the Process Worklist.
+      - Open the ODOC and choose the member.
+      - Click Renew on the worklist.
+    answer: 0
+    why: On the work item details page, clicking the member number opens the Conversant page where the activity is performed.
+  - id: q06
+    stage: Verify
+    kc_steps: [10]
+    in_video: true
+    q: Which channel do you always select when you open the member account?
+    options:
+      - Internal
+      - Telephone Inbound
+      - Voicemail
+      - Email
+    answer: 0
+    why: Always select Internal, because this is a non-member contact.
+  - id: q07
+    stage: Verify
+    kc_steps: [6]
+    q: What do you compare in Step 6?
+    options:
+      - The Member Number in the supporting document and the Member Number shown in the member account.
+      - The policy number and the case number.
+      - The mailing address and the work item due date.
+      - The member's age and partnership years.
+    answer: 0
+    why: Step 6 compares the Member Number in the supporting document with the one in the member account, to be sure the correct account has been opened.
+  - id: q08
+    stage: Verify
+    kc_steps: [7]
+    in_video: true
+    q: The Member Number in the document does not match the account. What do you do?
+    options:
+      - Complete the work item.
+      - Rescan the document, and validate the Member Number again.
+      - Send a Reach Us Out letter.
+      - Raise an IT ticket.
+    answer: 1
+    why: A mismatch may be an indexing or imaging problem. Rescan the document and revalidate the Member Number, then continue to Step 8.
+  - id: q09
+    stage: Verify
+    kc_steps: [7]
+    q: Why does the KC ask you to rescan before doing anything else when the Member Number does not match?
+    options:
+      - The mismatch may have been caused by an indexing or imaging issue.
+      - Rescanning updates the member account automatically.
+      - A mismatch always means the wrong member.
+      - Rescanning submits the renewal.
+    answer: 0
+    why: The KC explains that the mismatch may be caused by an indexing or imaging issue, so you confirm that first.
+  - id: q10
+    stage: Verify
+    kc_steps: [8]
+    q: In Step 8, what are you looking for in the member account?
+    options:
+      - An active VPP policy that is eligible for renewal.
+      - A policy with the highest premium.
+      - Any open work item for the member.
+      - A mailing address.
+    answer: 0
+    why: Step 8 is to review the member account and verify whether an active VPP policy eligible for renewal exists.
+  - id: q11
+    stage: Verify
+    kc_steps: [9]
+    q: There is no active VPP policy. What do you do?
+    options:
+      - No renewal action. Update the ODOC to say so, and complete the work item.
+      - Renew the policy anyway.
+      - Send a Reach Us Out letter.
+      - Pend the work item for 2 business days.
+    answer: 0
+    why: With no active policy no renewal action is needed. You record that in the ODOC and complete the work item.
+  - id: q12
+    stage: Verify
+    kc_steps: [9]
+    q: Which ODOC comment is correct when no active policy exists?
+    options:
+      - "No active policy exists; therefore, no renewal action was required. Work item completed."
+      - "Renewal completed successfully. Work item completed."
+      - "Policy address does not match physical address. Reach Us Out letter sent."
+      - "System error. IT ticket raised."
+    answer: 0
+    why: The KC gives this exact comment for the no-active-policy exit.
+  - id: q13
+    stage: Renew
+    kc_steps: [12]
+    q: How do you start the renewal itself?
+    options:
+      - Select the VPP policy, then click Renew.
+      - Click Submit on the work item.
+      - Open the ODOC and click Continue.
+      - Raise an IT ticket.
+    answer: 0
+    why: Step 12 is to select the VPP policy and click Renew.
+  - id: q14
+    stage: Renew
+    kc_steps: [13]
+    q: What do you compare before updating anything on the policy?
+    options:
+      - The policy address and the physical address.
+      - The policy number and the case number.
+      - The document date and today's date.
+      - The channel and the member status.
+    answer: 0
+    why: Step 13 compares the policy address with the physical address in the member information.
+  - id: q15
+    stage: Renew
+    kc_steps: [14]
+    in_video: true
+    q: The policy address does not match the physical address. What is the correct action?
+    options:
+      - Continue to the rating factors.
+      - Send the Reach Us Out letter, update the ODOC, and complete the work item with no renewal action.
+      - Raise an IT ticket.
+      - Rescan the document.
+    answer: 1
+    why: Step 14 says to generate and send the Reach Us Out letter, update the ODOC, and complete the work item with no renewal action taken.
+  - id: q16
+    stage: Renew
+    kc_steps: [14]
+    q: Which ODOC comment goes with an address mismatch?
+    options:
+      - "Policy address does not match physical address. Reach Us Out letter sent. Work item completed with no renewal action taken."
+      - "No active policy exists; therefore, no renewal action was required. Work item completed."
+      - "Renewal completed successfully for Policy #XXXXX. Rating factors updated, renewal submitted, and work item completed."
+      - "Raised IT ticket and pended the work item."
+    answer: 0
+    why: This is the comment the KC gives for the address mismatch exit.
+  - id: q17
+    stage: Renew
+    kc_steps: [14]
+    q: After you send the Reach Us Out letter, what is the order of what you do?
+    options:
+      - Send the letter, update the ODOC, complete the work item.
+      - Complete the work item, send the letter, update the ODOC.
+      - Update the ODOC, raise an IT ticket, send the letter.
+      - Send the letter, click Submit, update the ODOC.
+    answer: 0
+    why: Letter first, then the ODOC comment, then complete the work item.
+  - id: q18
+    stage: Renew
+    kc_steps: [15]
+    q: Where do the rating factors come from?
+    options:
+      - The information in the member account and the supporting documentation.
+      - A previous renewal for another member.
+      - Whatever the system suggests, without checking.
+      - A supervisor's email.
+    answer: 0
+    why: Step 15 says to review and update every required rating factor based on the member account and supporting documentation.
+  - id: q19
+    stage: Renew
+    kc_steps: [15]
+    q: What must be true before you go on from the rating factors?
+    options:
+      - All fields are accurately populated.
+      - The ODOC has been closed.
+      - The work item has been pended.
+      - The letter has been sent.
+    answer: 0
+    why: Step 15 says to make sure all fields are accurately populated before proceeding.
+  - id: q20
+    stage: Renew
+    kc_steps: [16]
+    in_video: true
+    q: The renewal pauses with a system error. What do you do?
+    options:
+      - Raise an IT ticket, then pend the work item for 2 business days.
+      - Click Submit again.
+      - Cancel the work item.
+      - Complete the work item.
+    answer: 0
+    why: Raise an IT ticket with the relevant details, pend the work item for 2 business days, and recheck after 2 days.
+  - id: q21
+    stage: Renew
+    kc_steps: [16]
+    q: What goes into the IT ticket?
+    options:
+      - Member information, policy details and the observed error message.
+      - Only the work item number.
+      - The ODOC comment.
+      - A copy of the Reach Us Out letter.
+    answer: 0
+    why: "The KC asks for all relevant details: member information, policy details and the error message you saw."
+  - id: q22
+    stage: Renew
+    kc_steps: [16]
+    q: After raising the IT ticket, how long is the work item pended before you recheck?
+    options:
+      - 2 business days
+      - 1 business day
+      - 5 business days
+      - Until the member calls
+    answer: 0
+    why: Pend the work item for 2 business days and recheck after 2 days.
+  - id: q23
+    stage: Renew
+    kc_steps: [16]
+    q: Why do you watch the system while completing the renewal up to the submission stage?
+    options:
+      - To catch processing errors or interruptions.
+      - To see when the member signs in.
+      - To check the supervisor's queue.
+      - To update the ODOC.
+    answer: 0
+    why: Step 16 asks you to complete the transaction up to submission and monitor for processing errors or interruptions.
+  - id: q24
+    stage: Renew
+    kc_steps: [17]
+    q: After you click Submit, what must you verify?
+    options:
+      - The policy status reflects a successful renewal.
+      - The member number changed.
+      - The channel is still Internal.
+      - The worklist is empty.
+    answer: 0
+    why: Step 17 asks you to verify that the policy status reflects a successful renewal.
+  - id: q25
+    stage: Record & close
+    kc_steps: [18]
+    q: Which ODOC comment is used after a successful renewal?
+    options:
+      - "Renewal completed successfully for Policy #XXXXX. Rating factors updated, renewal submitted, and work item completed."
+      - "No active policy exists; therefore, no renewal action was required. Work item completed."
+      - "Policy address does not match physical address. Reach Us Out letter sent. Work item completed with no renewal action taken."
+      - "Raised IT ticket."
+    answer: 0
+    why: This is the KC comment for a completed renewal.
+  - id: q26
+    stage: Record & close
+    kc_steps: [18]
+    q: What is the ODOC for?
+    options:
+      - Recording all the actions you took while processing.
+      - Opening the member account.
+      - Looking up fire department details.
+      - Sending letters to members.
+    answer: 0
+    why: Step 18 is to update the ODOC with all actions performed during processing.
+  - id: q27
+    stage: Record & close
+    kc_steps: [21]
+    q: Where do you complete and close the work item at the very end?
+    options:
+      - In the Process Worklist application.
+      - In P&C ISO Property Location.
+      - In the VPP servicing application.
+      - In the member account.
+    answer: 0
+    why: Step 21 is to complete and close the work item in the Process Worklist application.
+  - id: q28
+    stage: Recap
+    kc_steps: []
+    q: How many exit paths does the NAR process have?
+    options:
+      - Three
+      - One
+      - Five
+      - None
+    answer: 0
+    why: The three exits are no active policy, an address mismatch, and a system error.
+  - id: q29
+    stage: Recap
+    kc_steps: []
+    q: Which of these is an exit path?
+    options:
+      - Policy address does not match the physical address.
+      - Opening the supporting document.
+      - Selecting Internal as the channel.
+      - Updating the rating factors.
+    answer: 0
+    why: An address mismatch ends the renewal with a letter, an ODOC comment and the work item completed.
+  - id: q30
+    stage: Recap
+    kc_steps: []
+    q: Which is the correct order of the four stages?
+    options:
+      - Pick up, Verify, Renew, Record and close.
+      - Verify, Pick up, Renew, Record and close.
+      - Pick up, Renew, Verify, Record and close.
+      - Record and close, Pick up, Verify, Renew.
+    answer: 0
+    why: Pick up the work, verify the account, renew, then record and close.
+  - id: q31
+    stage: Recap
+    kc_steps: []
+    q: What habit does the video ask you to keep on every NAR?
+    options:
+      - Always record what you did in the ODOC.
+      - Always send a letter.
+      - Always raise an IT ticket.
+      - Always pend the work item.
+    answer: 0
+    why: Every path ends with an ODOC comment, so there is always a clear record of what was done.
+  - id: q32
+    stage: Introduction
+    kc_steps: []
+    q: What is Conversant used for in this process?
+    options:
+      - It is the screen where you open the member account and perform the activity.
+      - It is where your assigned work items live.
+      - It is where the supporting document is stored.
+      - It is where letters are approved.
+    answer: 0
+    why: EWL is where your work items live; Conversant is where you open the member account and perform the activity.
+  - id: q33
+    stage: Introduction
+    kc_steps: []
+    q: What is EWL?
+    options:
+      - Enterprise Worklist, where your assigned work items live.
+      - The member account screen.
+      - The letter generator.
+      - The IT ticket system.
+    answer: 0
+    why: EWL is the Enterprise Worklist.
+  - id: q34
+    stage: Verify
+    kc_steps: [5, 10]
+    q: You open the member account and see a channel choice. What do you pick, and why?
+    options:
+      - Internal, because we are a non-member contact.
+      - Telephone Inbound, because the member called.
+      - Voicemail, because nobody answered.
+      - Any channel; it makes no difference.
+    answer: 0
+    why: "The KC is clear: always select Internal, since we are non-member contact."
+  - id: q35
+    stage: Renew
+    kc_steps: [14, 16]
+    q: A renewal stops with a system error after the addresses matched. Which exit is that?
+    options:
+      - "System error: raise an IT ticket and pend for 2 business days."
+      - "Address mismatch: send the Reach Us Out letter."
+      - "No active policy: update the ODOC and close."
+      - "Member Number mismatch: rescan the document."
+    answer: 0
+    why: The addresses matched, so this is the system error exit from Step 16.
+  - id: q36
+    stage: Verify
+    kc_steps: [6, 7, 9]
+    q: You have rescanned the document and the Member Number now matches. What happens next?
+    options:
+      - "Continue with the process: review the account for an active VPP policy."
+      - Send a Reach Us Out letter.
+      - Raise an IT ticket.
+      - Start again from Step 1.
+    answer: 0
+    why: After revalidating, you carry on to Step 8 and check for an active VPP policy.

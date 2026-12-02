@@ -243,3 +243,53 @@ class KCGap(Base):
     conversation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     handled: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AcademyProgress(Base):
+    """How far a trainee has watched a course video. The server counts the time; the browser's word is not enough."""
+    __tablename__ = "academy_progress"
+    __table_args__ = (UniqueConstraint("username", "course_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), index=True)
+    course_id: Mapped[str] = mapped_column(String(48))
+    verified_seconds: Mapped[float] = mapped_column(Float, default=0.0)  # time actually played, as counted by the server
+    position: Mapped[float] = mapped_column(Float, default=0.0)          # where to resume
+    furthest: Mapped[float] = mapped_column(Float, default=0.0)          # furthest point reached by playing, not skipping
+    video_done: Mapped[bool] = mapped_column(Boolean, default=False)
+    video_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_beat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AcademyAttempt(Base):
+    """A knowledge check or a final assessment. The plan fixes the questions and option order; answers are saved as given."""
+    __tablename__ = "academy_attempts"
+    __table_args__ = (Index("ix_academy_attempt_user", "username", "kind"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref: Mapped[str] = mapped_column(String(32), unique=True)
+    username: Mapped[str] = mapped_column(String(64))
+    display_name: Mapped[str] = mapped_column(String(128))
+    course_id: Mapped[str] = mapped_column(String(48))
+    kind: Mapped[str] = mapped_column(String(8))  # check | final
+    status: Mapped[str] = mapped_column(String(12), default="active")  # active | finished
+    plan: Mapped[list] = mapped_column(JSON)       # [{"id": "q06", "order": [2, 0, 1, 3]}]
+    answers: Mapped[dict] = mapped_column(JSON, default=dict)  # question id -> original option index
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    passed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+
+class AcademyCertificate(Base):
+    __tablename__ = "academy_certificates"
+    __table_args__ = (UniqueConstraint("username", "course_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(24), unique=True)
+    username: Mapped[str] = mapped_column(String(64), index=True)
+    display_name: Mapped[str] = mapped_column(String(128))
+    course_id: Mapped[str] = mapped_column(String(48))
+    course_title: Mapped[str] = mapped_column(String(128))
+    final_score: Mapped[int] = mapped_column(Integer)
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

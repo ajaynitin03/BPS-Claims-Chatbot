@@ -1,0 +1,652 @@
+[
+ {
+  "start": 0,
+  "end": 6,
+  "text": "Welcome to the Non-Automatic Renewal training for VPP policies."
+ },
+ {
+  "start": 6,
+  "end": 12,
+  "text": "By the end of this video, you will be able to process a renewal from your first click to your last,"
+ },
+ {
+  "start": 12,
+  "end": 14,
+  "text": "and you will know exactly what to do when something goes wrong."
+ },
+ {
+  "start": 16,
+  "end": 24,
+  "text": "Let's start with the basics. A VPP policy, short for Valuable Personal Property, normally renews by itself."
+ },
+ {
+  "start": 24,
+  "end": 26,
+  "text": "That is called an automatic renewal."
+ },
+ {
+  "start": 28,
+  "end": 30,
+  "text": "Sometimes the system cannot complete it."
+ },
+ {
+  "start": 30,
+  "end": 38,
+  "text": "When that happens, the policy comes to your worklist with a reason attached. In this process, the reason reads:"
+ },
+ {
+  "start": 38,
+  "end": 40,
+  "text": "Unable to process automatic renewal."
+ },
+ {
+  "start": 40,
+  "end": 44,
+  "text": "That is a Non-Automatic Renewal, or NAR."
+ },
+ {
+  "start": 44,
+  "end": 50,
+  "text": "Your job is to finish the renewal by hand, carefully, and to leave a clear record of everything you did."
+ },
+ {
+  "start": 52,
+  "end": 56,
+  "text": "Before we begin, here are five terms you will hear throughout this module."
+ },
+ {
+  "start": 56,
+  "end": 62,
+  "text": "EWL is the Enterprise Worklist. This is where your assigned work items live."
+ },
+ {
+  "start": 64,
+  "end": 66,
+  "text": "The Member Number identifies the member's account."
+ },
+ {
+  "start": 66,
+  "end": 72,
+  "text": "The Conversant screen is where you open that account and perform the activity."
+ },
+ {
+  "start": 72,
+  "end": 78,
+  "text": "Rating factors are the property details the renewal is rated on, such as fire department distance."
+ },
+ {
+  "start": 80,
+  "end": 86,
+  "text": "And ODOC is the notes record where you document every action you take. Good notes protect you, and the customer."
+ },
+ {
+  "start": 88,
+  "end": 92,
+  "text": "Here is the whole process on one page. It has four stages."
+ },
+ {
+  "start": 92,
+  "end": 94,
+  "text": "Stage one: pick up your work."
+ },
+ {
+  "start": 94,
+  "end": 102,
+  "text": "Open the EWL, open the Process Worklist, select your work item, and read the supporting document."
+ },
+ {
+  "start": 102,
+  "end": 104,
+  "text": "Stage two: verify the account."
+ },
+ {
+  "start": 104,
+  "end": 112,
+  "text": "Open the member account through the Internal channel, compare the member number, and check that an active VPP policy exists."
+ },
+ {
+  "start": 114,
+  "end": 116,
+  "text": "Stage three: renew the policy."
+ },
+ {
+  "start": 116,
+  "end": 124,
+  "text": "Select the VPP policy and click Renew, compare the addresses, update the rating factors, watch for system errors, and then submit."
+ },
+ {
+  "start": 126,
+  "end": 132,
+  "text": "Stage four: record and close. Update the ODOC with every action you took, and complete the work item."
+ },
+ {
+  "start": 132,
+  "end": 136,
+  "text": "Along the way, three situations can stop a normal renewal:"
+ },
+ {
+  "start": 136,
+  "end": 140,
+  "text": "no active policy, an address mismatch, and a system error. We will handle each one when we reach it."
+ },
+ {
+  "start": 140,
+  "end": 144,
+  "text": "no active policy, an address mismatch, and a system error. We will handle each one when we reach it."
+ },
+ {
+  "start": 144,
+  "end": 150,
+  "text": "Step 1. Open the EWL, the Enterprise Worklist."
+ },
+ {
+  "start": 150,
+  "end": 152,
+  "text": "Step 2. Open the Process Worklist."
+ },
+ {
+  "start": 152,
+  "end": 158,
+  "text": "Choose the activity, Valuable Personal Property, then the Non Automatic Renewal Worksheet,"
+ },
+ {
+  "start": 158,
+  "end": 162,
+  "text": "and click the search icon to load all the work for this process."
+ },
+ {
+  "start": 164,
+  "end": 168,
+  "text": "Step 3. Review the list that appears, and select the work item assigned to you."
+ },
+ {
+  "start": 168,
+  "end": 172,
+  "text": "Click the process name, and that work item opens."
+ },
+ {
+  "start": 174,
+  "end": 180,
+  "text": "The work item opens with its details: the member number, the case number, the creation date, and the due date."
+ },
+ {
+  "start": 180,
+  "end": 184,
+  "text": "Take a moment to note the due date."
+ },
+ {
+  "start": 184,
+  "end": 190,
+  "text": "Step 4. Open the supporting document attached to this work item. Select the Document attached link."
+ },
+ {
+  "start": 192,
+  "end": 196,
+  "text": "Review every detail you need to complete the renewal:"
+ },
+ {
+  "start": 196,
+  "end": 198,
+  "text": "the member number, the policy number, the expiration date, and the NAR reason."
+ },
+ {
+  "start": 198,
+  "end": 200,
+  "text": "the member number, the policy number, the expiration date, and the NAR reason."
+ },
+ {
+  "start": 200,
+  "end": 204,
+  "text": "You will check these against the account in a moment."
+ },
+ {
+  "start": 206,
+  "end": 210,
+  "text": "Step 5. Open the member account. Click the member number on the work item."
+ },
+ {
+  "start": 210,
+  "end": 214,
+  "text": "This opens the Conversant page, where the activity is performed."
+ },
+ {
+  "start": 216,
+  "end": 222,
+  "text": "A channel list appears. Always select Internal, because this is a non-member contact."
+ },
+ {
+  "start": 222,
+  "end": 228,
+  "text": "The member's profile opens, with their products listed on the right. Keep this page open."
+ },
+ {
+  "start": 228,
+  "end": 230,
+  "text": "You will work from here."
+ },
+ {
+  "start": 232,
+  "end": 238,
+  "text": "Step 6. Compare the member number in the supporting document with the member number displayed in the account."
+ },
+ {
+  "start": 238,
+  "end": 242,
+  "text": "This makes sure you have the correct account open."
+ },
+ {
+  "start": 242,
+  "end": 246,
+  "text": "If the numbers do not match, do not go any further."
+ },
+ {
+  "start": 246,
+  "end": 250,
+  "text": "Perform a rescan of the document, and validate the member number again."
+ },
+ {
+  "start": 250,
+  "end": 254,
+  "text": "The mismatch may have been caused by an indexing or imaging issue."
+ },
+ {
+  "start": 254,
+  "end": 258,
+  "text": "After the recheck, continue to the next step."
+ },
+ {
+  "start": 260,
+  "end": 266,
+  "text": "Step 7. Review the member account, and verify that an active VPP policy exists that is eligible for renewal."
+ },
+ {
+  "start": 266,
+  "end": 270,
+  "text": "Look in the Products section."
+ },
+ {
+  "start": 270,
+  "end": 276,
+  "text": "If no active policy exists, there is nothing to renew. Update the ODOC with this comment:"
+ },
+ {
+  "start": 276,
+  "end": 282,
+  "text": "No active policy exists; therefore, no renewal action was required. Work item completed."
+ },
+ {
+  "start": 282,
+  "end": 284,
+  "text": "Then complete the work item."
+ },
+ {
+  "start": 286,
+  "end": 290,
+  "text": "If an active VPP policy does exist, carry on with the renewal."
+ },
+ {
+  "start": 292,
+  "end": 298,
+  "text": "Step 8. Select the VPP policy in the Products list. This opens the VPP Servicing Application."
+ },
+ {
+  "start": 298,
+  "end": 304,
+  "text": "Remember, you reached this account through the Internal channel."
+ },
+ {
+  "start": 304,
+  "end": 308,
+  "text": "Now click Renew, to process the renewal."
+ },
+ {
+  "start": 310,
+  "end": 314,
+  "text": "Step 9. Compare the policy address with the physical address in the member information."
+ },
+ {
+  "start": 316,
+  "end": 320,
+  "text": "If the policy address does not match the physical address, stop here."
+ },
+ {
+  "start": 320,
+  "end": 326,
+  "text": "Generate and send the Reach Us Out letter, to inform the member of the address discrepancy."
+ },
+ {
+  "start": 326,
+  "end": 332,
+  "text": "Then update the ODOC with this comment: Policy address does not match physical address."
+ },
+ {
+  "start": 332,
+  "end": 338,
+  "text": "Reach Us Out letter sent. Work item completed with no renewal action taken. And complete the work item."
+ },
+ {
+  "start": 340,
+  "end": 342,
+  "text": "If the addresses match, continue with the renewal."
+ },
+ {
+  "start": 344,
+  "end": 348,
+  "text": "Step 10. Review and update all the required rating factors."
+ },
+ {
+  "start": 348,
+  "end": 354,
+  "text": "First, on the Property location screen, update the address details, and choose No for:"
+ },
+ {
+  "start": 354,
+  "end": 358,
+  "text": "Always use this address at renewal. Then click Next."
+ },
+ {
+  "start": 358,
+  "end": 364,
+  "text": "The Item description screen needs no changes. Just click Next."
+ },
+ {
+  "start": 364,
+  "end": 370,
+  "text": "Now you are on the Rating factors screen, and the fields are empty."
+ },
+ {
+  "start": 370,
+  "end": 376,
+  "text": "Click the plus icon to open the app launcher, and open the P&C ISO Property Location app."
+ },
+ {
+  "start": 376,
+  "end": 380,
+  "text": "Add the details from the physical address, and click Continue."
+ },
+ {
+  "start": 380,
+  "end": 386,
+  "text": "The fire department, fire department distance, and modified protection class are filled in for you."
+ },
+ {
+  "start": 388,
+  "end": 392,
+  "text": "Back on the Rating factors screen, update each field using the P&C ISO results,"
+ },
+ {
+  "start": 392,
+  "end": 396,
+  "text": "together with the information in the member account and the supporting document."
+ },
+ {
+  "start": 396,
+  "end": 398,
+  "text": "together with the information in the member account and the supporting document."
+ },
+ {
+  "start": 398,
+  "end": 402,
+  "text": "Make sure every field is accurately filled before you click Next."
+ },
+ {
+  "start": 404,
+  "end": 406,
+  "text": "Step 11."
+ },
+ {
+  "start": 406,
+  "end": 414,
+  "text": "Complete the renewal transaction up to the submission stage, and keep watching the system for any processing errors or interruptions."
+ },
+ {
+  "start": 414,
+  "end": 422,
+  "text": "If the renewal pauses with a system error, raise an IT ticket. Include all the relevant details:"
+ },
+ {
+  "start": 422,
+  "end": 426,
+  "text": "the member information, the policy details, and the error message you saw."
+ },
+ {
+  "start": 428,
+  "end": 432,
+  "text": "Then pend the work item for 2 business days, and recheck it after 2 days."
+ },
+ {
+  "start": 432,
+  "end": 438,
+  "text": "If the renewal goes through without any system errors, you are ready to submit."
+ },
+ {
+  "start": 440,
+  "end": 446,
+  "text": "Step 12. On the Verification screen, review all the information you have updated."
+ },
+ {
+  "start": 446,
+  "end": 448,
+  "text": "Then click Submit, to finalize the renewal."
+ },
+ {
+  "start": 450,
+  "end": 454,
+  "text": "Verify that the policy status reflects a successful renewal."
+ },
+ {
+  "start": 454,
+  "end": 458,
+  "text": "The confirmation screen says that all changes are complete."
+ },
+ {
+  "start": 460,
+  "end": 464,
+  "text": "Step 13. Update the ODOC with all the actions you performed."
+ },
+ {
+  "start": 464,
+  "end": 466,
+  "text": "a Once the renewal is submitted, click the ODOC application. v"
+ },
+ {
+  "start": 466,
+  "end": 468,
+  "text": "Once the renewal is submitted, click the ODOC application."
+ },
+ {
+  "start": 468,
+  "end": 474,
+  "text": "Continue the ODOC based on the previous entries that have the same process name."
+ },
+ {
+  "start": 474,
+  "end": 478,
+  "text": "Click Continue, and update all the actions taken."
+ },
+ {
+  "start": 478,
+  "end": 484,
+  "text": "Fill in the form. The template and the summary are both NAR VPP."
+ },
+ {
+  "start": 484,
+  "end": 492,
+  "text": "Enter the policy number, and the NAR reason, which is: Unable to process automatic renewal. Then answer:"
+ },
+ {
+  "start": 492,
+  "end": 494,
+  "text": "Was it modified? And: Did you process NAR?"
+ },
+ {
+  "start": 496,
+  "end": 502,
+  "text": "In the notes, write: Renewal completed successfully for Policy number, followed by the policy number."
+ },
+ {
+  "start": 502,
+  "end": 506,
+  "text": "Rating factors updated, renewal submitted, and work item completed."
+ },
+ {
+  "start": 508,
+  "end": 512,
+  "text": "When every entry is filled in, click Submit. The ODOC has been updated."
+ },
+ {
+  "start": 514,
+  "end": 520,
+  "text": "Step 14. Go back to the Enterprise Worklist screen to take the final action."
+ },
+ {
+  "start": 520,
+  "end": 524,
+  "text": "Open Take action. You will see Complete, Modify, and Cancel."
+ },
+ {
+  "start": 524,
+  "end": 530,
+  "text": "Choose Complete, to complete and close the work item in the Process Worklist application."
+ },
+ {
+  "start": 532,
+  "end": 534,
+  "text": "That's it. The renewal is done."
+ },
+ {
+  "start": 534,
+  "end": 542,
+  "text": "Let's recap. Fourteen steps, in four stages. One: pick up the work. Two: verify the account. Three:"
+ },
+ {
+  "start": 542,
+  "end": 550,
+  "text": "select the policy and renew, compare the addresses, update the rating factors, watch for system errors, and submit."
+ },
+ {
+  "start": 550,
+  "end": 554,
+  "text": "Four: update the ODOC, and complete the work item."
+ },
+ {
+  "start": 554,
+  "end": 562,
+  "text": "And remember the three exits. No active policy: add the ODOC comment, and complete the work item."
+ },
+ {
+  "start": 562,
+  "end": 570,
+  "text": "send the Reach Us Out letter, add the ODOC comment, and complete the work item with no renewal action."
+ },
+ {
+  "start": 570,
+  "end": 576,
+  "text": "System error: raise an IT ticket, pend the work item for 2 business days, and recheck."
+ },
+ {
+  "start": 576,
+  "end": 580,
+  "text": "Whatever the path, record your actions clearly."
+ },
+ {
+  "start": 582,
+  "end": 586,
+  "text": "Time for a quick knowledge check. Pause the video if you need to think. There are four questions."
+ },
+ {
+  "start": 588,
+  "end": 594,
+  "text": "Question 1. The member number in the document does not match the account. What do you do?"
+ },
+ {
+  "start": 594,
+  "end": 596,
+  "text": "A: Complete the work item. B: Rescan the document, and validate the member number again. C:"
+ },
+ {
+  "start": 596,
+  "end": 600,
+  "text": "A: Complete the work item. B: Rescan the document, and validate the member number again. C:"
+ },
+ {
+  "start": 600,
+  "end": 602,
+  "text": "Send a Reach Us Out letter."
+ },
+ {
+  "start": 606,
+  "end": 610,
+  "text": "The answer is B. Rescan the document, and validate the member number again."
+ },
+ {
+  "start": 610,
+  "end": 616,
+  "text": "Question 2. Which channel do you always select when you open the member account?"
+ },
+ {
+  "start": 616,
+  "end": 620,
+  "text": "A: Telephone Inbound. B: Voicemail. C: Internal."
+ },
+ {
+  "start": 622,
+  "end": 628,
+  "text": "The answer is C, Internal, because this is a non-member contact."
+ },
+ {
+  "start": 628,
+  "end": 634,
+  "text": "Question 3. The policy address does not match the physical address. What is the correct action?"
+ },
+ {
+  "start": 634,
+  "end": 636,
+  "text": "A: Continue to the rating factors. B:"
+ },
+ {
+  "start": 636,
+  "end": 644,
+  "text": "Send the Reach Us Out letter, update the ODOC, and complete the work item with no renewal action. C:"
+ },
+ {
+  "start": 644,
+  "end": 646,
+  "text": "Raise an IT ticket."
+ },
+ {
+  "start": 650,
+  "end": 654,
+  "text": "The answer is B. A mismatched address stops the renewal."
+ },
+ {
+  "start": 654,
+  "end": 658,
+  "text": "Question 4. The renewal pauses with a system error. What do you do?"
+ },
+ {
+  "start": 658,
+  "end": 666,
+  "text": "A: Raise an IT ticket, then pend the work item for 2 business days. B: Click Submit again. C:"
+ },
+ {
+  "start": 666,
+  "end": 668,
+  "text": "Cancel the work item."
+ },
+ {
+  "start": 670,
+  "end": 678,
+  "text": "The answer is A. Raise an IT ticket, pend the work item for 2 business days, and recheck."
+ },
+ {
+  "start": 680,
+  "end": 684,
+  "text": "You now know the full Non-Automatic Renewal process, from the first click to the last."
+ },
+ {
+  "start": 686,
+  "end": 692,
+  "text": "Keep the knowledge document open beside you while you practise, until the steps feel natural. Good luck."
+ }
+]
