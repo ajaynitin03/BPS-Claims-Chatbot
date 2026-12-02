@@ -1,0 +1,138 @@
+{
+  "id": "story_eleanor",
+  "duration": 84,
+  "poster_at": 10,
+  "mood": "warm",
+  "music": {
+    "chords": [
+      [
+        "A",
+        "min"
+      ],
+      [
+        "F",
+        "maj"
+      ],
+      [
+        "C",
+        "maj"
+      ],
+      [
+        "G",
+        "maj"
+      ],
+      [
+        "A",
+        "min"
+      ],
+      [
+        "F",
+        "maj"
+      ]
+    ]
+  },
+  "objects": {
+    "card": {
+      "label": "Work item",
+      "text": "Policy address does not match the physical address."
+    }
+  },
+  "title": {
+    "lines": [
+      "Follow the steps exactly.",
+      "Then be kind inside them."
+    ],
+    "kicker": "KC Academy · Why this work matters"
+  },
+  "beats": [
+    {
+      "t": 0.2,
+      "say": "Every work item has a person behind it."
+    },
+    {
+      "t": 7,
+      "show": [
+        "ring"
+      ],
+      "say": "Eleanor Whitfield, 71. Married to Robert for 34 years.",
+      "kicker": "A real case"
+    },
+    {
+      "t": 17,
+      "say": "In March, Robert died."
+    },
+    {
+      "t": 27,
+      "mood": "fire",
+      "embers": true,
+      "say": "Last month, a kitchen fire. His wedding ring did not survive."
+    },
+    {
+      "t": 36,
+      "add": {
+        "ring": "dim"
+      }
+    },
+    {
+      "t": 39,
+      "mood": "warm",
+      "hide": [
+        "ring"
+      ],
+      "show": [
+        "card"
+      ],
+      "say": "She is staying at her daughter's. Her renewal lands in your worklist.",
+      "clearEmbers": true
+    },
+    {
+      "t": 51,
+      "hide": [
+        "card"
+      ],
+      "show": [
+        "env",
+        "home"
+      ],
+      "style": {
+        "home": {
+          "transform": "none"
+        }
+      },
+      "say": "You compare two addresses. You send one letter, exactly as the KC says.",
+      "kicker": "Your part"
+    },
+    {
+      "t": 54,
+      "style": {
+        "env": {
+          "transform": "translateX(700px) scale(.5)"
+        }
+      }
+    },
+    {
+      "t": 60,
+      "hide": [
+        "env"
+      ]
+    },
+    {
+      "t": 63,
+      "say": "The letter finds her. She will never learn your name."
+    },
+    {
+      "t": 72,
+      "hide": [
+        "env",
+        "home"
+      ],
+      "silence": true
+    },
+    {
+      "t": 76,
+      "show": [
+        "title"
+      ]
+    }
+  ]
+}

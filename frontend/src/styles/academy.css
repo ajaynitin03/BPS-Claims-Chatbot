@@ -144,3 +144,6 @@ a.button.primary:hover { background: var(--navy-2); border-color: var(--brass); 
 .up-next { margin: 4px 0 0; }
 tr.wanted td { background: var(--brass-wash); }
 tr.wanted td:first-child { box-shadow: inset 3px 0 0 var(--brass); }
+.acad-story-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.acad-story-actions button, .acad-story-actions .button { margin: 0; height: 32px; font-size: 13px; }
+.acad-story-actions button[aria-pressed="true"] { background: var(--brass-wash); border-color: var(--brass); }

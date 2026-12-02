@@ -42,9 +42,13 @@ See [SETUP.md](SETUP.md). On Windows: `setup.bat`, then `run.bat`, and `stop.bat
 
 `backend`: `python -m pytest` (simulator, scoring, stories, Academy rules, KC import, platform). `frontend`: `npx tsc --noEmit` and `npm run build`.
 
+## Story films
+
+`scripts/films/` builds the films: one timed page (`film.html`), one spec per film (`specs/*.json`, the captions and when each appears), and a generated music pad. To change a film, edit its spec and run `python scripts/films/build_film.py scripts/films/specs/<name>.json knowledge_base/academy/media` (needs Playwright's Chromium, ffmpeg and numpy; a film takes about as long to build as it runs). To add a voice later, replace the audio track of the `.mp4` and keep the file name.
+
 ## Known limits
 
 * The KC articles are placeholders for the client's real ones. KC steps 11, 19 and 20 do not exist in the sample article, and the video skips them too.
 * The video's transcript was derived from its on-screen captions, not from audio.
-* The story film has captions and a generated music bed but no voice.
+* The three story films (Eleanor, Priya, Walter) are captioned motion pieces with a generated music bed and no voice. The people and wording are written by the product team, not taken from a KC, so the client's training team should review them before use.
 * Sign-in is a local demonstration. Real single sign-on and a production database are not built.

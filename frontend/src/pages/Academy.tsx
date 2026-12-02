@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, useAction, useApi } from "../api";
 import { ErrorNote, PageHead, State, Tag, when } from "../components/ui";
@@ -10,6 +11,7 @@ export default function Academy() {
   const { data: me, error, loading, reload } = useApi("/academy/me");
   const nav = useNavigate();
   const action = useAction();
+  const [watching, setWatching] = useState<string | null>(null); // the story film that is open
   async function start(kind: "check" | "final") {
     const a = await action.run(kind, () => api("/academy/attempts", { method: "POST", json: { kind } }));
     if (a) nav(`/academy/${kind}`);
@@ -90,28 +92,34 @@ export default function Academy() {
                 <div className="row"><Link className="button primary" to="/academy/certificate" aria-disabled={!me.certificate} onClick={(e) => { if (!me.certificate) e.preventDefault(); }}>View certificate</Link></div>
               </section>
             </div>
-            {(me.practice.stories.length > 0 || me.course.story) && (
+            {me.practice.stories.length > 0 && (
               <section className="acad-stories" aria-labelledby="stories-h">
                 <header>
                   <h2 id="stories-h">Behind every case is a person</h2>
                   <p>The steps do not change for a sad story. How you carry them out does. These cases are optional, never needed for the certificate, and you can replay them as often as you like.</p>
                 </header>
                 <div className="acad-story-grid">
-                  {me.practice.stories.map((st: any) => (
-                    <article key={st.scenario_id} className={`acad-story${st.passed ? " cleared" : ""}`}>
-                      <small>{st.who}</small>
-                      <h3>{st.headline}</h3>
-                      <p className="fine">{st.title}{st.best != null ? ` · best ${st.best}%` : ""}</p>
-                      <Link className="button" to={`/simulator?case=${st.scenario_id}`}>{st.passed ? "Practise again" : "Meet them in the simulator"}</Link>
-                    </article>
-                  ))}
+                  {me.practice.stories.map((st: any) => {
+                    const film = me.course.films.find((f: any) => f.id === st.scenario_id);
+                    return (
+                      <article key={st.scenario_id} className={`acad-story${st.passed ? " cleared" : ""}`}>
+                        <small>{st.who}</small>
+                        <h3>{st.headline}</h3>
+                        <p className="fine">{st.title}{st.best != null ? ` · best ${st.best}%` : ""}</p>
+                        <div className="acad-story-actions">
+                          {film && <button type="button" aria-pressed={watching === film.id} onClick={() => setWatching(watching === film.id ? null : film.id)}>{watching === film.id ? "Close the film" : `Watch the film · ${mmss(film.duration_seconds)}`}</button>}
+                          <Link className="button" to={`/simulator?case=${st.scenario_id}`}>{st.passed ? "Practise again" : "Meet them in the simulator"}</Link>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
-                {me.course.story && (
-                  <div className="acad-film">
-                    <video controls preload="none" poster="/api/academy/story/poster" src="/api/academy/story" aria-label={me.course.story.title} />
-                    <div><h3>{me.course.story.title}</h3><Tag>Optional · {mmss(me.course.story.duration_seconds)}</Tag><p>{me.course.story.summary}</p></div>
+                {me.course.films.filter((f: any) => f.id === watching).map((f: any) => (
+                  <div className="acad-film" key={f.id}>
+                    <video controls autoPlay preload="metadata" poster={`/api/academy/films/${f.id}/poster`} src={`/api/academy/films/${f.id}`} aria-label={f.title} />
+                    <div><h3>{f.title}</h3><Tag>Optional · {mmss(f.duration_seconds)}</Tag><p>{f.summary}</p></div>
                   </div>
-                )}
+                ))}
               </section>
             )}
             <p className="fine" style={{ marginTop: 16 }}><button className="linklike" onClick={reload}>Refresh</button> The KC article this course teaches is {me.course.kc_id}. <Link to="/knowledge">Open it in the Knowledge Center</Link>.</p>

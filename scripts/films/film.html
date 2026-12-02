@@ -1,0 +1,99 @@
+<!doctype html><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1280px;height:720px;overflow:hidden;background:#0b1220;font-family:"Source Serif 4",Georgia,serif;color:#f3ead8}
+.bg{position:absolute;inset:0;transition:background 3s}
+.cap{position:absolute;left:0;right:0;bottom:92px;text-align:center;font-size:40px;line-height:1.35;padding:0 140px;text-wrap:balance;opacity:0;transform:translateY(12px);transition:opacity 1.2s,transform 1.2s}
+.cap.on{opacity:1;transform:none}
+.cap small{display:block;font:600 17px "Source Sans 3",Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#c8993a;margin-bottom:14px}
+.stage{position:absolute;inset:0 0 200px 0}
+.el{position:absolute;opacity:0;transition:opacity 1.6s,transform 3s,filter 3s,border-color 1.5s,box-shadow 1.5s,background 1.5s}
+.el.on{opacity:1}
+/* the ring */
+#ring{width:190px;height:190px;border-radius:50%;border:16px solid #d9b25c;box-shadow:0 0 60px #d9b25c88,inset 0 0 20px #8a6a1e;top:130px;left:50%;margin-left:-95px}
+#ring.dim{border-color:#4a4030;box-shadow:0 0 6px #0008;filter:blur(2px);transform:scale(.92)}
+#ring.small{transform:scale(.55);top:150px}
+.ember{position:absolute;width:8px;height:8px;border-radius:50%;background:#ff8a3d;opacity:0;box-shadow:0 0 14px #ff8a3d}
+@keyframes rise{0%{opacity:0;transform:translateY(0)}20%{opacity:.9}100%{opacity:0;transform:translateY(-220px) translateX(var(--dx))}}
+/* a work item card */
+.card{width:540px;padding:22px 28px;background:#fffdf8;color:#1a2234;border-radius:6px;border-left:6px solid #c8993a;font:500 22px "Source Sans 3",Arial,sans-serif;top:130px;left:50%;margin-left:-270px}
+.card b{display:block;font:600 13px "Source Sans 3",Arial;letter-spacing:.14em;text-transform:uppercase;color:#8a6a1e;margin-bottom:6px}
+.card.error{border-left-color:#b3382c}.card.error b{color:#b3382c}
+.card.ok{border-left-color:#2f6b4f}.card.ok b{color:#2f6b4f}
+/* the letter */
+#env{width:150px;height:100px;background:#fffdf8;border-radius:4px;left:150px;top:210px;transition:transform 5s ease-in-out,opacity 1.6s}
+#env:before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,transparent 50%,#e8dcc0 50%);clip-path:polygon(0 0,100% 0,50% 60%)}
+/* the house */
+#home{left:900px;top:180px;width:170px;height:150px}
+#home i{position:absolute;display:block}
+.h1{left:20px;top:60px;width:130px;height:90px;background:#e8dcc0}
+.h2{left:0;top:10px;border-left:85px solid transparent;border-right:85px solid transparent;border-bottom:56px solid #c8993a;width:0;height:0}
+.h3{left:70px;top:100px;width:30px;height:50px;background:#7a5a1a}
+.h4{left:40px;top:84px;width:20px;height:20px;background:#ffd986;box-shadow:0 0 22px #ffd986}
+/* the scanned page with a Member Number */
+#scan{width:560px;padding:20px 26px 26px;background:#f4f1e8;color:#222;border-radius:4px;top:120px;left:50%;margin-left:-280px;box-shadow:0 14px 40px #0008;font:500 20px "Source Sans 3",Arial,sans-serif}
+#scan b{display:block;font:600 13px "Source Sans 3",Arial;letter-spacing:.14em;text-transform:uppercase;color:#6b6350;margin-bottom:14px}
+#scan .digits{display:flex;gap:10px;justify-content:center}
+#scan .digits span{width:58px;height:78px;display:grid;place-items:center;background:#fff;border:2px solid #cfc8b4;border-radius:4px;font:600 44px "Source Serif 4",Georgia,serif;transition:all 1s}
+#scan.bad .digits span.x{background:#fde4e1;border-color:#b3382c;color:#b3382c;transform:rotate(-4deg) scale(1.08)}
+#scan.fixed .digits span.x{background:#e3f1e8;border-color:#2f6b4f;color:#2f6b4f}
+#scan small{display:block;margin-top:14px;text-align:center;color:#6b6350;font-size:16px}
+/* a support ticket */
+#ticket{width:520px;padding:20px 26px;background:#fffdf8;color:#1a2234;border-radius:6px;border-top:6px solid #2d5fa8;top:120px;left:50%;margin-left:-260px;font:500 20px/1.5 "Source Sans 3",Arial,sans-serif}
+#ticket b{display:block;font:600 13px "Source Sans 3",Arial;letter-spacing:.14em;text-transform:uppercase;color:#2d5fa8;margin-bottom:8px}
+#ticket ul{padding:0;margin:0}#ticket li{list-style:none}#ticket li:before{content:"✓ ";color:#2f6b4f;font-weight:700}
+/* a workshop bench */
+#bench{width:420px;height:200px;left:50%;margin-left:-210px;top:140px}
+#bench i{position:absolute;display:block}
+.top{left:0;top:110px;width:420px;height:26px;background:#8a5a22;border-radius:3px}
+.leg1{left:30px;top:136px;width:22px;height:64px;background:#6e451a}.leg2{left:368px;top:136px;width:22px;height:64px;background:#6e451a}
+.plank{left:40px;top:92px;width:230px;height:18px;background:#d9b074}
+.hh{left:300px;top:60px;width:14px;height:52px;background:#6e451a;transform:rotate(18deg)}
+.hd{left:288px;top:46px;width:44px;height:18px;background:#9aa3ad;border-radius:2px;transform:rotate(18deg)}
+.lamp{left:200px;top:0;width:3px;height:40px;background:#555}.lamp:after{content:"";position:absolute;left:-26px;top:40px;width:56px;height:20px;background:#ffd986;border-radius:0 0 40px 40px;box-shadow:0 20px 60px 30px #ffd98644}
+.title{font:500 56px "Source Serif 4",Georgia;text-align:center;left:0;right:0;top:150px}
+.title small{display:block;font:600 18px "Source Sans 3",Arial;letter-spacing:.24em;text-transform:uppercase;color:#c8993a;margin-top:18px}
+</style>
+<div class="bg" id="bg"></div>
+<div class="stage" id="stage">
+ <div class="el" id="ring"></div>
+ <div class="el card" id="card"></div>
+ <div class="el" id="env"></div>
+ <div class="el" id="home"><i class="h2"></i><i class="h1"></i><i class="h3"></i><i class="h4"></i></div>
+ <div class="el" id="scan"></div>
+ <div class="el" id="ticket"></div>
+ <div class="el" id="bench"><i class="lamp"></i><i class="plank"></i><i class="hh"></i><i class="hd"></i><i class="top"></i><i class="leg1"></i><i class="leg2"></i></div>
+ <div class="el title" id="title"></div>
+</div>
+<div class="cap" id="cap"></div>
+<script>
+const $ = id => document.getElementById(id);
+const MOODS = {warm:"radial-gradient(circle at 50% 55%,#2b2418,#0b1220 70%)", fire:"radial-gradient(circle at 50% 60%,#4a1f10,#0b1220 72%)",
+  night:"radial-gradient(circle at 50% 55%,#13244a,#070c18 72%)", cool:"radial-gradient(circle at 50% 50%,#1b2c47,#0b1220 72%)",
+  hope:"radial-gradient(circle at 50% 55%,#33301a,#0b1220 70%)", dusk:"radial-gradient(circle at 50% 60%,#3a2a3a,#0b1220 72%)"};
+const mood = m => { $("bg").style.background = MOODS[m] || MOODS.warm; };
+const say = (t, k) => { const c = $("cap"); c.classList.remove("on"); setTimeout(() => { c.innerHTML = (k ? `<small>${k}</small>` : "") + t; c.classList.add("on"); }, 900); };
+function embers(){ for (let i = 0; i < 16; i++) { const e = document.createElement("i"); e.className = "ember"; e.style.left = (560 + Math.random()*160) + "px"; e.style.top = (300 + Math.random()*80) + "px"; e.style.setProperty("--dx", (Math.random()*120 - 60) + "px"); e.style.animation = `rise ${3 + Math.random()*3}s ${Math.random()*3}s infinite`; $("stage").appendChild(e); } }
+
+fetch(location.hash.slice(1) || "spec.json").then(r => r.json()).then(spec => {
+  const o = spec.objects || {};
+  if (o.card) $("card").innerHTML = `<b>${o.card.label}</b>${o.card.text}`;
+  if (o.scan) $("scan").innerHTML = `<b>${o.scan.label}</b><div class="digits">${o.scan.digits.map((d, i) => `<span class="${i === o.scan.wrong ? "x" : ""}" data-good="${o.scan.fixed}" data-bad="${d}">${d}</span>`).join("")}</div><small id="scan-note">${o.scan.note || ""}</small>`;
+  if (o.ticket) $("ticket").innerHTML = `<b>${o.ticket.label}</b><ul>${o.ticket.lines.map(l => `<li>${l}</li>`).join("")}</ul>`;
+  if (spec.title) $("title").innerHTML = `${spec.title.lines.join("<br>")}<small>${spec.title.kicker}</small>`;
+  mood(spec.mood || "warm");
+  for (const b of spec.beats) setTimeout(() => {
+    if (b.mood) mood(b.mood);
+    (b.show || []).forEach(id => $(id).classList.add("on"));
+    (b.hide || []).forEach(id => $(id).classList.remove("on"));
+    Object.entries(b.add || {}).forEach(([id, cls]) => $(id).classList.add(...cls.split(" ")));
+    Object.entries(b.remove || {}).forEach(([id, cls]) => $(id).classList.remove(...cls.split(" ")));
+    Object.entries(b.style || {}).forEach(([id, css]) => Object.assign($(id).style, css));
+    if (b.fix) { const x = document.querySelector("#scan .digits .x"); x.textContent = x.dataset.good; if (o.scan.fixedNote) $("scan-note").textContent = o.scan.fixedNote; }
+    if (b.clearEmbers) document.querySelectorAll(".ember").forEach(e => e.remove());
+    if (b.embers) embers();
+    if (b.say) say(b.say, b.kicker); else if (b.silence) $("cap").classList.remove("on");
+  }, b.t * 1000);
+  window.__ready = true;
+});
+</script>

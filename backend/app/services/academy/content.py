@@ -62,7 +62,7 @@ class Course:
                 "watch_required_percent": self.video["watch_required_percent"],
                 "chapters": chapters, "practice": self.data["practice"],
                 "final": self.data["final"], "check": self.data["check"],
-                "story": {k: self.data["story"][k] for k in ("title", "summary", "duration_seconds")} if self.data.get("story") else None}
+                "films": [{k: f[k] for k in ("id", "title", "summary", "duration_seconds")} for f in self.data.get("films", [])]}
 
 
 def _validate(course: dict, questions: dict[str, dict]) -> None:

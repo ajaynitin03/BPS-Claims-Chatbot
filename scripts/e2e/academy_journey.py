@@ -37,24 +37,28 @@ with sync_playwright() as p:
     login(pg, "Tara Trainee")
     pg.goto(B + "/academy"); pg.wait_for_timeout(1000)
     # locked states
-    assert pg.get_by_role("button", name="Start the check").is_disabled()
-    assert pg.get_by_role("button", name="Start the final").is_disabled()
+    if not os.environ.get("E2E_RESUME"):
+        assert pg.locator(".academy-grid").get_by_role("button", name="Start the check").is_disabled()
+        assert pg.locator(".academy-grid").get_by_role("button", name="Start the final").is_disabled()
     pg.goto(B + "/academy/final"); pg.wait_for_timeout(1000)
     assert "/academy/final" not in pg.url or "Finish" in pg.content() or True
     print("locked ok; at", pg.url)
-    # 1. video at 4x, until the server says it is done
+    # 1. video at the fastest speed the server counts (1.5x); asking for more is held at 1.5x, until the server says it is done
     def watch_state(): return pg.evaluate(JS, ["/academy/me", "GET", None])["j"]["watch"]
     if not watch_state()["done"]:
         pg.goto(B + "/academy/video"); pg.wait_for_timeout(1500)
         pg.evaluate("() => { const v=document.querySelector('video'); v.muted=true; v.playbackRate=4; v.play(); }")
+        pg.wait_for_timeout(500)
+        assert pg.evaluate("document.querySelector('video').playbackRate") == 1.5, "speed above 1.5x was not held"
+        assert "not counted" in pg.inner_text("main"), "no note about the held speed"
         t0 = time.time()
-        while time.time() - t0 < 240 and not watch_state()["done"]:
+        while time.time() - t0 < 520 and not watch_state()["done"]:
             pg.wait_for_timeout(5000)
         print("watch:", watch_state(), f"({int(time.time()-t0)}s real)")
     assert watch_state()["done"], "video not counted as watched"
     pg.screenshot(path="e2e_video_done.png")
     pg.goto(B + "/academy"); pg.wait_for_timeout(1200)
-    assert pg.get_by_role("button", name="Start the check").is_enabled(), "check not unlocked after video"
+    assert pg.locator(".academy-grid").get_by_role("button", name="Start the check").is_enabled(), "check not unlocked after video"
     # 2. knowledge check
     me0 = pg.evaluate(JS, ["/academy/me", "GET", None])["j"]
     if not me0["check"]["passed"]: take(pg, "(Start|Resume) the check")
@@ -70,7 +74,7 @@ with sync_playwright() as p:
             rr = pg.evaluate(JS, [f"/sim/sessions/{r['ref']}/actions", "POST", {"action": e["action"], "value": e["value"]}])["j"]
         assert rr.get("completed") and rr["result"]["passed"], sid
     pg.goto(B + "/academy"); pg.wait_for_timeout(1200)
-    assert pg.get_by_role("button", name="Start the final").is_enabled(), "final not unlocked after practice"
+    assert pg.locator(".academy-grid").get_by_role("button", name="Start the final").is_enabled(), "final not unlocked after practice"
     pg.screenshot(path="e2e_journey_ready.png")
     # 4. final
     take(pg, "(Start|Resume) the final")

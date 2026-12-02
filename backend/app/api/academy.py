@@ -51,23 +51,22 @@ def video():
     return FileResponse(path, media_type="video/mp4", headers={"Cache-Control": "private, max-age=3600"})
 
 
-def _story_file(key: str):
-    c = course()
-    story = c.data.get("story")
-    path = c.folder / "media" / story[key] if story else None
+def _film_file(film_id: str, key: str):
+    film = next((f for f in course().data.get("films", []) if f["id"] == film_id), None)
+    path = course().folder / "media" / film[key] if film else None
     if path is None or not path.is_file():
-        raise HTTPException(404, "No story film is installed.")
+        raise HTTPException(404, "No such film is installed.")
     return path
 
 
-@router.get("/story")
-def story_film():
-    return FileResponse(_story_file("file"), media_type="video/mp4", headers={"Cache-Control": "private, max-age=3600"})
+@router.get("/films/{film_id}")
+def film(film_id: str):
+    return FileResponse(_film_file(film_id, "file"), media_type="video/mp4", headers={"Cache-Control": "private, max-age=3600"})
 
 
-@router.get("/story/poster")
-def story_poster():
-    return FileResponse(_story_file("poster"), media_type="image/jpeg")
+@router.get("/films/{film_id}/poster")
+def film_poster(film_id: str):
+    return FileResponse(_film_file(film_id, "poster"), media_type="image/jpeg")
 
 
 @router.get("/poster")
