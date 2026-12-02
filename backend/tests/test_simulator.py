@@ -209,55 +209,6 @@ def test_bad_input_is_rejected(client):
     assert bad.status_code == 422
 
 
-# ---- the assistant is switched off during a Test ----------------------------------------------------------
-
-def _chat_call(client, h):
-    chat = client.post("/api/chat/conversations", json={}, headers=h).json()["id"]
-    return chat, client.post(f"/api/chat/conversations/{chat}/messages", json={"content": "What do I do in step 14?"}, headers=h)
-
-
-def test_assistant_is_blocked_while_a_test_is_open_and_returns_when_it_ends(client):
-    h, r = start(client, user="supervisor.demo", mode="test")
-    ref = r.json()["ref"]
-    assert r.json()["assistant_allowed"] is False
-    status = client.get("/api/chat/status", headers=h).json()
-    assert status["locked"] and status["test"]["ref"] == ref
-    chat, blocked = _chat_call(client, h)
-    assert blocked.status_code == 403 and "Test" in blocked.json()["detail"]
-    assert client.post(f"/api/chat/conversations/{chat}/regenerate", headers=h).status_code == 403
-    files = {"file": ("note.txt", b"hello", "text/plain")}
-    assert client.post(f"/api/chat/conversations/{chat}/attachments", files=files, headers=h).status_code == 403
-    # the lock belongs to the person taking the test, not to everyone
-    assert client.get("/api/chat/status", headers=headers("processor.demo")).json()["locked"] is False
-    client.post(f"/api/sim/sessions/{ref}/finish", headers=h)
-    assert client.get("/api/chat/status", headers=h).json()["locked"] is False
-    assert _chat_call(client, h)[1].status_code == 200
-
-
-def test_guided_and_practice_attempts_do_not_block_the_assistant(client):
-    for mode in ("guided", "practice"):
-        h, r = start(client, user="supervisor.demo", mode=mode)
-        assert r.json()["assistant_allowed"] is True
-        assert client.get("/api/chat/status", headers=h).json()["locked"] is False
-        assert _chat_call(client, h)[1].status_code == 200
-        client.post(f"/api/sim/sessions/{r.json()['ref']}/finish", headers=h)
-
-
-def test_an_abandoned_test_stops_blocking_after_a_while(client):
-    from datetime import timedelta
-    from sqlalchemy import update
-    from app.db.session import SessionLocal
-    from app.models import SimSession, utcnow
-    h, r = start(client, user="supervisor.demo", mode="test")
-    ref = r.json()["ref"]
-    assert client.get("/api/chat/status", headers=h).json()["locked"]
-    with SessionLocal() as db:
-        db.execute(update(SimSession).where(SimSession.ref == ref).values(started_at=utcnow() - timedelta(hours=4)))
-        db.commit()
-    assert client.get("/api/chat/status", headers=h).json()["locked"] is False
-    client.post(f"/api/sim/sessions/{ref}/finish", headers=h)
-
-
 # ---- every attempt gets its own data ----------------------------------------------------------------------
 
 SEEDS = (1, 7, 424242, 1999999999)

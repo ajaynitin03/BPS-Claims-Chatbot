@@ -21,8 +21,8 @@ def post(client, url, body=None, user="processor.demo"):
 
 # ---------------------------------------------------------------- authentication
 def test_state_changes_need_sign_in_and_the_csrf_header(client):
-    assert client.post("/api/chat/conversations", json={}).status_code == 400  # no CSRF header
-    assert client.post("/api/chat/conversations", json={}, headers=CSRF).status_code == 401  # not signed in
+    assert client.post("/api/sim/sessions", json={}).status_code == 400  # no CSRF header
+    assert client.post("/api/sim/sessions", json={}, headers=CSRF).status_code == 401  # not signed in
     assert client.get("/api/health").json()["status"] == "ok"
 
 
@@ -71,25 +71,6 @@ def test_the_knowledge_base_holds_only_kcs(client):
     assert {d["doc_id"] for d in docs if d["status"] == "approved"} == {"KC-VPP-NAR-001"}
 
 
-# ---------------------------------------------------------------- uploads
-def test_malware_scanner_outcomes(client, monkeypatch):
-    from app.services.documents import scan
-
-    monkeypatch.setattr(get_settings(), "malware_scan", "auto")
-    monkeypatch.setattr(scan, "MPCMD", type("P", (), {"exists": lambda self: True, "__str__": lambda self: "mp"})())
-
-    def runner(code, out=""):
-        return lambda *a, **k: type("R", (), {"returncode": code, "stdout": out})()
-
-    assert scan.scan_bytes(b"x", ".txt", runner(0)) == "clean"
-    with pytest.raises(scan.MalwareDetected):
-        scan.scan_bytes(b"x", ".txt", runner(2, "Scan found 1 threats."))
-    assert scan.scan_bytes(b"x", ".txt", runner(1)) == "unavailable"
-    monkeypatch.setattr(get_settings(), "malware_scan", "required")
-    with pytest.raises(scan.ScanUnavailable):
-        scan.scan_bytes(b"x", ".txt", runner(1))
-
-
 # ---------------------------------------------------------------- audit, reset, retention
 def test_audit_chain_detects_tampering(client):
     get(client, "/api/knowledge")
@@ -115,11 +96,9 @@ def test_reset_archives_the_audit_trail(client):
     assert get(client, "/api/audit/verify")["intact"]
 
 
-def test_retention_purge_and_system_status(client):
+def test_retention_purge_is_for_supervisors(client):
     assert post(client, "/api/admin/retention-purge").status_code == 403
     assert "cache_entries_deleted" in post(client, "/api/admin/retention-purge", user="supervisor.demo").json()
-    status = get(client, "/api/system")
-    assert status["vector_search"] is False and status["ai"]["mode"] == "local"
 
 
 # ---------------------------------------------------------------- the served UI and the schema
@@ -173,6 +152,6 @@ def test_the_cleanup_migration_upgrades_an_old_database(tmp_path):
 def test_trainees_cannot_read_the_audit_trail_through_the_api(client):
     from tests.conftest import headers
     h = headers("trainee.demo")
-    for path in ("/api/audit", "/api/audit/verify", "/api/ai-runs/1"):
+    for path in ("/api/audit", "/api/audit/verify"):
         assert client.get(path, headers=h).status_code == 403
     assert client.get("/api/audit", headers=headers("processor.demo")).status_code == 200

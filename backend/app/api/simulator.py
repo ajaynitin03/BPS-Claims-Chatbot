@@ -27,7 +27,7 @@ router = APIRouter(prefix="/api/sim", tags=["simulator"])
 
 def sim_user(user: User = Depends(current_user)) -> User:
     if user.role not in service.SIM_ROLES:
-        raise HTTPException(403, "The simulator is for trainees. The assistant is open to everyone.")
+        raise HTTPException(403, "The simulator is for trainees, supervisors and administrators.")
     return user
 
 

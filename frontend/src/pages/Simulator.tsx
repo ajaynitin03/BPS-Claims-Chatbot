@@ -43,12 +43,11 @@ export default function Simulator() {
   const action = useAction();
   const reviewer = user.role === "supervisor" || user.role === "admin";
   useEffect(() => { reload(); }, [everyone, reload]);
-  const { data: lock } = useApi("/chat/status");
   const path: Record<string, any> = Object.fromEntries((prog?.scenarios ?? []).map((p: any) => [p.scenario_id, p]));
   const todo = (prog?.assignments ?? []).filter((a: any) => !a.done);
 
   async function start(scenario_id: string, chosen = mode) {
-    if (chosen === "test" && !window.confirm("Start a Test? The assistant is switched off until you finish it, and you get no feedback until the end.")) return;
+    if (chosen === "test" && !window.confirm("Start a Test? You get no feedback until the end.")) return;
     const r = await action.run(scenario_id, () => api("/sim/sessions", { method: "POST", json: { scenario_id, mode: chosen } }));
     if (r) navigate(`/simulator/${r.ref}`);
   }
@@ -60,7 +59,6 @@ export default function Simulator() {
         {prog && <Tag tone={prog.ready ? "ok" : "info"}>{prog.ready ? "Ready for live work" : `${prog.done} of ${prog.total} cases cleared`}</Tag>}
       </PageHead>
       <ErrorNote error={action.error} />
-      {lock?.locked && <div className="notice warn" role="status">You have a Test in progress. The assistant stays off until you finish it. <Link to={`/simulator/${lock.test.ref}`}>Return to the test</Link></div>}
       {todo.length > 0 && (
         <section className="panel">
           <header><h2>Assigned to you</h2></header>
@@ -79,7 +77,7 @@ export default function Simulator() {
         <div className="segmented" role="radiogroup" aria-label="Mode">
           {MODES.map(([k, t]) => <button key={k} role="radio" aria-checked={mode === k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{t}</button>)}
         </div>
-        <p className="small muted mode-note">{current[2]}{mode === "test" ? " The assistant is switched off until you finish." : ""} Every attempt uses a new member, address and case number.</p>
+        <p className="small muted mode-note">{current[2]} Every attempt uses a new member, address and case number.</p>
         <State loading={loading} error={error}>
           {sc && (
             <div className="table-wrap" tabIndex={0}><table>
@@ -209,9 +207,6 @@ export function SimRun() {
         {progress && <span className="small muted">{progress.done} of {progress.total} checks reached</span>}
         <span className="grow" />
         {session.story && <button onClick={() => setBriefing(true)}>Case note</button>}
-        {session.assistant_allowed
-          ? <a href="/assistant" target="_blank" rel="noreferrer" className="small">Open the assistant</a>
-          : <span className="small muted" title="The assistant is switched off until you finish this test.">Assistant is off during a test</span>}
         <button onClick={() => setWide(!wide)}>{wide ? "Show Confluence" : "Focus EWL"}</button>
         <button className="primary" onClick={finish}>Finish</button>
       </header>

@@ -3,8 +3,8 @@ import { api, useAction } from "../api";
 import { ErrorNote } from "../components/ui";
 
 const ROLE_BLURB: Record<string, string> = {
-  "trainee.demo": "Practises work items in the simulator", "processor.demo": "Uses the assistant while working",
-  "underwriter.demo": "Uses the assistant while working", "senior.demo": "Uses the assistant while working",
+  "trainee.demo": "Practises work items in the simulator", "processor.demo": "Not part of the training",
+  "underwriter.demo": "Not part of the training", "senior.demo": "Not part of the training",
   "supervisor.demo": "Reviews every attempt", "admin.demo": "Administration",
 };
 
@@ -25,12 +25,12 @@ export default function SignIn({ onSignedIn }: { onSignedIn: (user: any) => void
   return (
     <main className="signin">
       <section className="signin-hero">
-        <span className="mark">KC Trainer</span>
+        <span className="mark">KC Academy</span>
         <div>
           <h1>Learn the process, the right way.</h1>
-          <p>Practise a work item in a simulated EWL beside the Knowledge Center, and ask an assistant that answers only from the KC and shows the step it used.</p>
+          <p>Watch the training video, then practise real work items in a simulated EWL beside the Knowledge Center, and earn your certificate.</p>
         </div>
-        <ul><li>KC-based simulator</li><li>Scored attempts</li><li>Cited answers</li><li>Tamper-evident record</li></ul>
+        <ul><li>Video lessons</li><li>KC-based simulator</li><li>Scored assessments</li><li>Certificate</li></ul>
       </section>
       <div className="signin-card">
         <h2>Who is at the desk?</h2>

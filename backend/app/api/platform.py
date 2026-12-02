@@ -10,12 +10,9 @@ from app.api.auth import set_cookie
 from app.api.deps import current_user, require_role
 from app.core.config import get_settings
 from app.db.session import SessionLocal, get_db
-from app.models import AIRun, AuditLog, KnowledgeChunk, KnowledgeDocument, User
-from app.services.ai.service import get_ai_service
+from app.models import AuditLog, KnowledgeChunk, KnowledgeDocument, User
 from app.services.audit import audit, verify_chain
 from app.services.auth import issue_session
-from app.services.documents.ocr import ocr_available
-from app.services.knowledge import vectors
 from app.services.knowledge.retriever import FTSRetriever
 from app.services.retention import purge
 from app.services.synthetic.seed import reset_demo_data
@@ -30,17 +27,6 @@ def health(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     return {"status": "ok", "database": db.bind.dialect.name,
             "knowledge_chunks": db.scalar(select(func.count(KnowledgeChunk.id)))}
-
-
-@router.get("/health/ai")
-def ai_health():
-    return get_ai_service().status()
-
-
-@router.get("/system")
-def system():
-    return {"ocr": ocr_available(), "vector_search": vectors.get_embedder() is not None,
-            "malware_scan": get_settings().malware_scan, "ai": get_ai_service().status()}
 
 
 @router.get("/meta")
@@ -104,16 +90,6 @@ def audit_log(db: Session = Depends(get_db), entity_ref: str | None = Query(None
 @router.get("/audit/verify", dependencies=[Depends(require_role("processor"))])
 def audit_verify(db: Session = Depends(get_db)):
     return verify_chain(db)
-
-
-@router.get("/ai-runs/{run_id}", dependencies=[Depends(require_role("processor"))])
-def ai_run(run_id: int, db: Session = Depends(get_db)):
-    r = db.get(AIRun, run_id)
-    if not r:
-        raise HTTPException(404, "AI run not found")
-    return {"id": r.id, "task": r.task, "provider": r.provider, "model": r.model, "prompt_version": r.prompt_version,
-            "input_hash": r.input_hash, "retrieved_refs": r.retrieved_refs, "output": r.output, "validation_status": r.validation_status,
-            "cached": r.cached, "error": r.error, "created_at": ser.iso(r.created_at)}
 
 
 @router.post("/admin/retention-purge")

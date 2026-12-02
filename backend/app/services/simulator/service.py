@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import secrets
 import uuid
-from datetime import timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -15,9 +14,8 @@ from app.services.kc import library as kclib
 from app.services.simulator import config, engine
 
 MODES = ("guided", "practice", "test")
-SIM_ROLES = {"trainee", "supervisor", "admin"}  # who may run the simulator; the assistant is open to everyone
+SIM_ROLES = {"trainee", "supervisor", "admin"}  # who may run the simulator
 REVIEW_ROLES = {"supervisor", "admin"}  # who may see other people's attempts
-TEST_LOCK_HOURS = 3  # an abandoned test stops locking the assistant after this long
 
 
 def scenario_or_404(scenario_id: str) -> config.Scenario:
@@ -53,14 +51,6 @@ def start(db: Session, user: User, scenario_id: str, mode: str, seed: int | None
     return row
 
 
-def active_test(db: Session, username: str) -> SimSession | None:
-    """The unfinished Test-mode attempt that keeps this person out of the assistant, if there is one."""
-    since = utcnow() - timedelta(hours=TEST_LOCK_HOURS)
-    return db.scalar(select(SimSession).where(
-        SimSession.username == username, SimSession.mode == "test", SimSession.status == "active",
-        SimSession.started_at > since).order_by(SimSession.id.desc()))
-
-
 def owned(db: Session, ref: str, user: User) -> SimSession:
     row = db.scalar(select(SimSession).where(SimSession.ref == ref))
     if row is None or (row.username != user.username and user.role not in REVIEW_ROLES):
@@ -85,8 +75,7 @@ def public_view(row: SimSession) -> dict:
     kc = kclib.get(sc.kc_id)
     state = _state(row, sc)
     view = {"ref": row.ref, "mode": row.mode, "status": row.status, "scenario": sc.card(), "public": sc.public,
-            "started_at": row.started_at.isoformat(), "kc_title": kc.title if kc else "",
-            "assistant_allowed": row.mode != "test"}
+            "started_at": row.started_at.isoformat(), "kc_title": kc.title if kc else ""}
     if sc.story:
         view["story"] = sc.story_public()
         view["pending_moment"] = engine.pending_moment(sc, state)

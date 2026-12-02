@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { Overlay } from "./ui";
 
-const PAGES: [string, string][] = [["Simulator", "/simulator"], ["Assistant", "/assistant"],
+const PAGES: [string, string][] = [["Academy", "/academy"], ["Simulator", "/simulator"],
   ["Knowledge Center", "/knowledge"], ["Team", "/team"], ["Audit log", "/audit"]];
 
 /** Ctrl+K: jump to a page or search the Knowledge Center. */

@@ -11,7 +11,6 @@ import { AppContext, ErrorNote } from "./components/ui";
 import Academy from "./pages/Academy";
 import AcademyQuiz from "./pages/AcademyQuiz";
 import AcademyVideo from "./pages/AcademyVideo";
-import Assistant from "./pages/Assistant";
 import Certificate from "./pages/Certificate";
 import Audit from "./pages/Audit";
 import Knowledge from "./pages/Knowledge";
@@ -23,7 +22,7 @@ const SIMULATOR_ROLES = ["trainee", "supervisor", "admin"];
 const navFor = (role: string): [string, string][] => [
   ["/academy", "Academy"],
   ...(SIMULATOR_ROLES.includes(role) ? [["/simulator", "Simulator"] as [string, string]] : []),
-  ["/assistant", "Assistant"], ["/knowledge", "Knowledge Center"],
+  ["/knowledge", "Knowledge Center"],
   ...(role === "supervisor" || role === "admin" ? [["/team", "Team"] as [string, string]] : []),
   ...(role === "trainee" ? [] : [["/audit", "Audit log"] as [string, string]]),
 ];
@@ -81,14 +80,13 @@ function App() {
     );
   }
 
-  const inAssistant = location.pathname.startsWith("/assistant");
   return (
     <AppContext.Provider value={{ meta, user, refreshCounts }}>
-      <div className={`frame${inAssistant ? " fixed" : ""}`}>
+      <div className="frame">
         {banner}
         <div className="shell">
           <aside className="rail">
-            <NavLink to="/" className="product" aria-label="Home"><b>KC Trainer</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></NavLink>
+            <NavLink to="/" className="product" aria-label="Home"><b>KC Academy</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></NavLink>
             <nav aria-label="Main">{navFor(user.role).map(([to, text]) => <NavLink key={to} to={to}>{text}</NavLink>)}</nav>
             <div className="rail-foot">
               <button className="rail-button" onClick={() => setPalette(true)}>Search <kbd>Ctrl K</kbd></button>
@@ -99,11 +97,10 @@ function App() {
           </aside>
           <div className="content">
             <ErrorNote error={reset.error} />
-            {inAssistant ? <Assistant user={user} /> : (
-              <main className="main">
+            <main className="main">
                 <div className="page" key={location.pathname}>
                   <Routes>
-                    <Route path="/" element={<Navigate to={SIMULATOR_ROLES.includes(user.role) ? "/simulator" : "/assistant"} replace />} />
+                    <Route path="/" element={<Navigate to={SIMULATOR_ROLES.includes(user.role) ? "/academy" : "/knowledge"} replace />} />
                     <Route path="/academy" element={<Academy />} />
                     <Route path="/academy/video" element={<AcademyVideo />} />
                     <Route path="/academy/certificate" element={<Certificate />} />
@@ -117,7 +114,6 @@ function App() {
                   </Routes>
                 </div>
               </main>
-            )}
           </div>
         </div>
       </div>

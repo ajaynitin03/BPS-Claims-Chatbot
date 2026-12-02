@@ -8,16 +8,15 @@ const rate = (n: number | null) => (n === null || n === undefined ? "—" : `${n
 
 /** For supervisors: how the team is doing, which KC steps cause trouble, and which questions the KCs cannot answer. */
 export default function Oversight() {
-  const [tab, setTab] = useState<"team" | "academy" | "gaps">("team");
+  const [tab, setTab] = useState<"team" | "academy">("team");
   return (
     <>
       <PageHead title="Team" subtitle="How trainees are doing, where they struggle, and what the Knowledge Center is missing." />
       <div className="segmented" role="tablist" aria-label="Team views" style={{ marginBottom: 20 }}>
         <button role="tab" aria-selected={tab === "team"} className={tab === "team" ? "on" : ""} onClick={() => setTab("team")}>Simulator</button>
         <button role="tab" aria-selected={tab === "academy"} className={tab === "academy" ? "on" : ""} onClick={() => setTab("academy")}>Academy</button>
-        <button role="tab" aria-selected={tab === "gaps"} className={tab === "gaps" ? "on" : ""} onClick={() => setTab("gaps")}>Unanswered questions</button>
       </div>
-      {tab === "team" ? <Progress /> : tab === "academy" ? <AcademyTeam /> : <Gaps />}
+      {tab === "team" ? <Progress /> : <AcademyTeam />}
     </>
   );
 }
@@ -126,39 +125,5 @@ function Progress() {
         </>
       )}
     </State>
-  );
-}
-
-function Gaps() {
-  const [all, setAll] = useState(false);
-  const { data, error, loading, reload } = useApi(`/chat/gaps${all ? "?handled=true" : ""}`);
-  const action = useAction();
-  async function mark(key: string, handled: boolean) {
-    const r = await action.run(key, () => api("/chat/gaps/handled", { method: "POST", json: { key, handled } }));
-    if (r) reload();
-  }
-  return (
-    <section className="panel flush">
-      <header className="pad">
-        <h2>Questions the KCs could not answer</h2>
-        <label className="check small"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Include handled</label>
-      </header>
-      <p className="small muted pad" style={{ margin: "0 24px 12px" }}>Each row is a question trainees asked that no approved KC covered. The ones asked most often show which article to write or fix first.</p>
-      <ErrorNote error={action.error} />
-      <State loading={loading} error={error} empty={data && !data.gaps.length} emptyText="No unanswered questions. The KCs have covered everything asked so far.">
-        {data && data.gaps.length > 0 && (
-          <div className="table-wrap" tabIndex={0}><table>
-            <thead><tr><th>Question</th><th>Asked</th><th>By</th><th>Last asked</th><th /></tr></thead>
-            <tbody>{data.gaps.map((g: any) => (
-              <tr key={g.key}>
-                <td>{g.question}</td><td className="mono">{g.asked}×</td><td className="mono">{g.people} {g.people === 1 ? "person" : "people"}</td>
-                <td className="small nowrap">{when(g.last_asked)}</td>
-                <td className="right">{g.handled ? <button className="tiny" onClick={() => mark(g.key, false)}>Reopen</button> : <button className="tiny" disabled={action.busy === g.key} onClick={() => mark(g.key, true)}>Mark handled</button>}</td>
-              </tr>
-            ))}</tbody>
-          </table></div>
-        )}
-      </State>
-    </section>
   );
 }

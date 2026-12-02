@@ -1,12 +1,11 @@
-# Starts the KC Trainer and Assistant (synthetic demo) on Windows. No admin rights, Docker or WSL needed.
+# Starts the KC Academy and Simulator (synthetic demo) on Windows. No admin rights, Docker or WSL needed.
 # Usage:  .\start.ps1               install if needed, run backend + frontend, open the browser
 #         .\start.ps1 -Setup        install and build only, do not start (used by setup.bat)
 #         .\start.ps1 -Reset        delete the local demo database first (it is re-seeded)
 #         .\start.ps1 -Test         run backend tests and the frontend type-check/build, then exit
 #         .\start.ps1 -Dev          also run the hot-reload dev server on :5173 (for editing the UI)
 #         .\start.ps1 -NoBrowser    do not open the browser
-#         .\start.ps1 -SkipModels   do not download the optional local search model
-param([switch]$Test, [switch]$Reset, [switch]$NoBrowser, [switch]$SkipModels, [switch]$Dev, [switch]$Setup)
+param([switch]$Test, [switch]$Reset, [switch]$NoBrowser, [switch]$Dev, [switch]$Setup)
 
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
@@ -38,7 +37,7 @@ if (-not (Test-Path $npmMarker) -or (Get-Item (Join-Path $frontend "package.json
 }
 if (-not (Test-Path (Join-Path $root ".env"))) {
     Copy-Item (Join-Path $root ".env.example") (Join-Path $root ".env")
-    Write-Host "Created .env from .env.example (no API keys: local mode)."
+    Write-Host "Created .env from .env.example ."
 }
 
 if ($Test) {
@@ -57,13 +56,6 @@ foreach ($port in $ports) {
 if ($Reset) {
     Get-ChildItem $data -Filter "ussa_copilot.sqlite*" -ErrorAction SilentlyContinue | Remove-Item -Force
     Write-Host "Local demo database removed; it will be re-seeded."
-}
-
-$totalGb = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB
-if (-not $SkipModels -and $totalGb -ge 3.5 -and -not (Test-Path (Join-Path $data "models"))) {
-    Write-Host "Downloading the local search-by-meaning model (about 70 MB, one time). Use -SkipModels to skip."
-    try { & $python (Join-Path $root "scripts\download_models.py"); Assert-Ok "model download" }
-    catch { Write-Warning "Model download failed. The app will use keyword search only." }
 }
 
 # Build the user interface once (and again only when its sources change).
