@@ -44,7 +44,7 @@ export default function Assistant({ user }: { user: any }) {
   const [panel, setPanel] = useState<{ message: number; n: number } | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [starters, setStarters] = useState<{ prompts: string[]; mode: string; model: string } | null>(null);
+  const [starters, setStarters] = useState<{ prompts: { group: string; text: string }[]; mode: string; model: string } | null>(null);
   const [renaming, setRenaming] = useState<{ id: number; title: string } | null>(null);
   const [lock, setLock] = useState<Lock | null>(null);
   const [walking, setWalking] = useState(false);
@@ -272,9 +272,20 @@ export default function Assistant({ user }: { user: any }) {
           <div className="column">
             {!messages.length && !chatId && (
               <div className="welcome">
-                <h2>Ask about a KC step</h2>
-                <p>Answers come from the Knowledge Center only and show the step they used. If the KC does not cover it, the assistant says so.</p>
-                <div className="starters">{prompts.map((p) => <button type="button" key={p} disabled={!!lock?.locked} onClick={() => send(p)}>{p}</button>)}</div>
+                <div className="welcome-mark" aria-hidden>K</div>
+                <h2>KC Assistant</h2>
+                <p>Ask how to do a step, where to click, or what to do when something does not match. Answers come only from the Knowledge Center and tell you which system and page to open.</p>
+                <ul className="scope" aria-label="What I can help with">
+                  <li>Knowledge Center procedures</li><li>Claims</li><li>Quotes</li>
+                </ul>
+                <div className="starters">
+                  {prompts.map((p) => (
+                    <button type="button" key={p.text} disabled={!!lock?.locked} onClick={() => send(p.text)}>
+                      <small>{p.group}</small>{p.text}
+                    </button>
+                  ))}
+                </div>
+                <p className="fine">Not sure of the wording? Type it your own way. If the KC does not cover it, I will say so and your question is passed to a supervisor.</p>
               </div>
             )}
             {messages.map((m, i) => (

@@ -115,6 +115,9 @@ def _add_knowledge_chunks(db: Session, ctx: Context, history: list[ChatMessage],
             break
         used += len(body)
         m = re.match(r"Step (\d+)$", c.heading)
+        owner = kclib.get(c.doc_id) if m else None
+        if owner is not None and _add_step(ctx, owner, int(m.group(1))):
+            continue
         extra = {"step": int(m.group(1))} if m else {}
         ctx.add("kc", c.title, c.heading, body, kc_id=c.doc_id, version=c.version,
                 link="/knowledge", **extra)

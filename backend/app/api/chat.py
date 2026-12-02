@@ -168,10 +168,14 @@ def mark_gap(body: GapHandled, db: Session = Depends(get_db), _: User = Depends(
 
 @router.get("/starters")
 def starters():
-    prompts = ["How do I process a VPP non automatic renewal?", "What do I do in step 14?",
-               "The Member Number in the document does not match the account. What do I do?",
-               "What do I do if the addresses do not match?", "What happens if EWL shows a system error?",
-               "What do I do after I submit the renewal?"]
+    prompts = [
+        {"group": "How do I…", "text": "How do I open a member account?"},
+        {"group": "How do I…", "text": "How do I process a VPP non automatic renewal?"},
+        {"group": "What if…", "text": "What do I do if the Member Number does not match?"},
+        {"group": "What if…", "text": "What if the policy address does not match the physical address?"},
+        {"group": "Errors", "text": "What happens if the renewal shows a system error?"},
+        {"group": "Where…", "text": "Which channel do I choose in Conversant, and why?"},
+    ]
     return {"prompts": prompts, "mode": get_ai_service().status()["mode"],
             "model": get_ai_service().status()["model"]}
 

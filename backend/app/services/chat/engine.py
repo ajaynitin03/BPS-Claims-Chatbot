@@ -147,13 +147,13 @@ def _step_block(s: dict) -> str:
         lines.append(f"- {branch.strip()}")
     for p in s.get("places", []):
         note = "; ".join(c.rstrip(".") for c in p["callouts"])
-        lines.append(f"- **Where:** {p['where']}" + (f". {note}." if note else "."))
+        lines.append(f"- **Where to look:** {p['where']}" + (f". {note}." if note else "."))
     return "\n".join(lines)
 
 
 def local_reply(ctx: Context, question: str) -> str:
     """Offline answer built only from what was looked up, so nothing can be invented."""
-    steps = [s for s in ctx.sources if s["kind"] == "kc" and s.get("step") and s.get("instruction")][:3]
+    steps = [s for s in ctx.sources if s["kind"] == "kc" and s.get("step") and s.get("instruction")][:2]
     others = [s for s in ctx.sources if s["kind"] == "kc" and not s.get("instruction")][:3 - len(steps)]
     if steps or others:
         kc = (steps or others)[0]

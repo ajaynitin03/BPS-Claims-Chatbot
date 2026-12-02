@@ -21,6 +21,15 @@ type Props = {
   onSuggest: (text: string) => void; onChanged: (m: Message) => void;
 };
 
+function systemsIn(sources: Message["sources"]): string[] {
+  const found = new Set<string>();
+  for (const s of sources) {
+    if (s.kind !== "kc") continue;
+    for (const p of (s as any).places ?? []) found.add(String(p.where).split(",")[0].trim());
+  }
+  return [...found];
+}
+
 export default function MessageView({ message: m, last, busy, onCite, onRegenerate, onEdit, onSuggest, onChanged }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -66,6 +75,11 @@ export default function MessageView({ message: m, last, busy, onCite, onRegenera
         {lookups.length > 0 && <div className="lookups">Looked up {lookups.join(" · ")}</div>}
         {streaming && !m.content && <div className="thinking" role="status"><i /><i /><i /><span>{m.waiting ?? "Thinking"}</span></div>}
         {m.content && <div className={`prose${streaming ? " typing" : ""}`}><Markdown text={linkCitations(m.content, m.sources)} onCite={(n) => onCite(m.id, n)} /></div>}
+        {!streaming && m.status === "complete" && systemsIn(m.sources).length > 0 && (
+          <div className="where-chips" aria-label="Systems to open">
+            <span>Open</span>{systemsIn(m.sources).map((n) => <b key={n}>{n}</b>)}
+          </div>
+        )}
         {m.status === "stopped" && <div className="note">You stopped this reply.</div>}
         {m.status === "error" && <div className="note">{m.notice}</div>}
         {m.notice && m.status !== "error" && <div className="note">{m.notice}</div>}

@@ -37,12 +37,20 @@
 .asst .thread .column { padding-top: 22px; padding-bottom: 18px; display: flex; flex-direction: column; gap: 18px; min-height: 100%; }
 
 .asst .welcome { margin: auto 0; padding: 0 0 4vh; }
+.asst .welcome-mark { width: 46px; height: 46px; border-radius: 50%; background: var(--navy); color: var(--brass-soft); display: grid; place-items: center; font: 600 22px var(--serif); border: 1px solid var(--brass); margin-bottom: 14px; animation: settle .5s var(--ease) both; }
 .asst .welcome h2 { font-size: 32px; margin-bottom: 8px; animation: settle .6s var(--ease) both; }
-.asst .welcome p { color: var(--text-3); margin: 0 0 22px; max-width: 58ch; font-size: 16.5px; animation: settle .6s .08s var(--ease) both; }
-.asst .starters { display: grid; gap: 8px; }
-.asst .starters button { justify-content: flex-start; text-align: left; height: auto; padding: 13px 16px; font: 500 16px/1.35 var(--serif); white-space: normal; background: var(--surface); animation: settle .5s var(--ease) both; }
+.asst .welcome p { color: var(--text-3); margin: 0 0 16px; max-width: 62ch; font-size: 16px; animation: settle .6s .08s var(--ease) both; }
+.asst .welcome p.fine { font-size: 13px; margin: 18px 0 0; }
+.asst .scope { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 22px; padding: 0; }
+.asst .scope li { font: 600 12px var(--font); letter-spacing: .04em; padding: 4px 11px; border-radius: 20px; background: var(--brass-wash); color: var(--navy); border: 1px solid #e5d3a2; }
+.asst .starters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.asst .starters button { flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; height: auto; padding: 12px 16px 14px; gap: 4px; font: 500 15.5px/1.35 var(--serif); white-space: normal; background: var(--surface); animation: settle .5s var(--ease) both; }
+.asst .starters button small { font: 600 11px var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--brass); }
 .asst .starters button:nth-child(2) { animation-delay: 50ms; } .asst .starters button:nth-child(3) { animation-delay: 100ms; } .asst .starters button:nth-child(4) { animation-delay: 150ms; } .asst .starters button:nth-child(5) { animation-delay: 200ms; } .asst .starters button:nth-child(6) { animation-delay: 250ms; }
-.asst .starters button:hover:not(:disabled) { border-color: var(--brass); color: var(--navy); background: var(--surface); box-shadow: inset 3px 0 0 var(--brass); transform: translateX(3px); }
+.asst .starters button:hover:not(:disabled) { border-color: var(--brass); color: var(--navy); background: var(--surface); box-shadow: inset 3px 0 0 var(--brass); transform: translateY(-1px); }
+.asst .where-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--text-3); }
+.asst .where-chips b { font-weight: 600; font-size: 12px; padding: 2px 10px; border-radius: 20px; background: var(--navy); color: var(--brass-soft); }
+@media (max-width: 760px) { .asst .starters { grid-template-columns: minmax(0, 1fr); } }
 
 .asst .msg { animation: settle .4s var(--ease) both; min-width: 0; max-width: 100%; }
 .asst .msg.user { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
