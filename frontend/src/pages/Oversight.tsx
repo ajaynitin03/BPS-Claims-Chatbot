@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { api, toast, useAction, useApi } from "../api";
+import AcademyTeam from "../components/AcademyTeam";
 import { ErrorNote, PageHead, State, Tag, when } from "../components/ui";
 
 const MODES = ["guided", "practice", "test"];
@@ -7,15 +8,16 @@ const rate = (n: number | null) => (n === null || n === undefined ? "—" : `${n
 
 /** For supervisors: how the team is doing, which KC steps cause trouble, and which questions the KCs cannot answer. */
 export default function Oversight() {
-  const [tab, setTab] = useState<"team" | "gaps">("team");
+  const [tab, setTab] = useState<"team" | "academy" | "gaps">("team");
   return (
     <>
       <PageHead title="Team" subtitle="How trainees are doing, where they struggle, and what the Knowledge Center is missing." />
       <div className="segmented" role="tablist" aria-label="Team views" style={{ marginBottom: 20 }}>
-        <button role="tab" aria-selected={tab === "team"} className={tab === "team" ? "on" : ""} onClick={() => setTab("team")}>Progress</button>
+        <button role="tab" aria-selected={tab === "team"} className={tab === "team" ? "on" : ""} onClick={() => setTab("team")}>Simulator</button>
+        <button role="tab" aria-selected={tab === "academy"} className={tab === "academy" ? "on" : ""} onClick={() => setTab("academy")}>Academy</button>
         <button role="tab" aria-selected={tab === "gaps"} className={tab === "gaps" ? "on" : ""} onClick={() => setTab("gaps")}>Unanswered questions</button>
       </div>
-      {tab === "team" ? <Progress /> : <Gaps />}
+      {tab === "team" ? <Progress /> : tab === "academy" ? <AcademyTeam /> : <Gaps />}
     </>
   );
 }

@@ -8,7 +8,11 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNaviga
 import { api, toast, useAction } from "./api";
 import { CommandPalette } from "./components/Overlays";
 import { AppContext, ErrorNote } from "./components/ui";
+import Academy from "./pages/Academy";
+import AcademyQuiz from "./pages/AcademyQuiz";
+import AcademyVideo from "./pages/AcademyVideo";
 import Assistant from "./pages/Assistant";
+import Certificate from "./pages/Certificate";
 import Audit from "./pages/Audit";
 import Knowledge from "./pages/Knowledge";
 import Oversight from "./pages/Oversight";
@@ -17,6 +21,7 @@ import SignIn from "./pages/SignIn";
 
 const SIMULATOR_ROLES = ["trainee", "supervisor", "admin"];
 const navFor = (role: string): [string, string][] => [
+  ["/academy", "Academy"],
   ...(SIMULATOR_ROLES.includes(role) ? [["/simulator", "Simulator"] as [string, string]] : []),
   ["/assistant", "Assistant"], ["/knowledge", "Knowledge Center"],
   ...(role === "supervisor" || role === "admin" ? [["/team", "Team"] as [string, string]] : []),
@@ -99,6 +104,10 @@ function App() {
                 <div className="page" key={location.pathname}>
                   <Routes>
                     <Route path="/" element={<Navigate to={SIMULATOR_ROLES.includes(user.role) ? "/simulator" : "/assistant"} replace />} />
+                    <Route path="/academy" element={<Academy />} />
+                    <Route path="/academy/video" element={<AcademyVideo />} />
+                    <Route path="/academy/certificate" element={<Certificate />} />
+                    <Route path="/academy/:kind" element={<AcademyQuiz />} />
                     <Route path="/simulator" element={<Simulator />} />
                     <Route path="/simulator/:ref/result" element={<SimResult />} />
                     <Route path="/knowledge" element={<Knowledge />} />
