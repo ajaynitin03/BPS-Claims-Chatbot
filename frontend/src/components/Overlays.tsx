@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { Overlay } from "./ui";
 
-const PAGES: [string, string][] = [["Simulator", "/simulator"], ["Assistant", "/assistant"],
-  ["Knowledge Center", "/knowledge"], ["Team", "/team"], ["Audit log", "/audit"]];
+const PAGES: [string, string][] = [["Assistant", "/assistant"],
+  ["Knowledge Center", "/knowledge"], ["Questions", "/questions"], ["Audit log", "/audit"]];
 
 /** Ctrl+K: jump to a page or search the Knowledge Center. */
 export function CommandPalette({ onClose }: { onClose: () => void }) {

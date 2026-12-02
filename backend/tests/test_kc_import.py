@@ -19,7 +19,6 @@ def sandbox(client, monkeypatch, tmp_path):
     """A throw-away copy of the knowledge base, so a test never changes the real articles."""
     from app.db.session import SessionLocal
     from app.services.knowledge import ingest
-    from app.services.simulator import config
 
     settings = get_settings()
     real = settings.knowledge_dir
@@ -28,11 +27,9 @@ def sandbox(client, monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "knowledge_dir", copy)
     monkeypatch.setattr(settings, "data_dir", tmp_path / "data")
     kclib.reload_library()
-    config.reload()
     yield copy
     monkeypatch.undo()
     kclib.reload_library()
-    config.reload()
     with SessionLocal() as db:
         ingest.ingest(db, real, settings.index_path)
 
@@ -75,13 +72,6 @@ def test_problems_are_reported_and_nothing_is_saved(client, sandbox):
     assert not out["ok"] and "Step 99" in " ".join(out["errors"])
     refused = post(client, "/api/kc/import", {"filename": "a.kc.yaml", "content": "kc_id: [oops"})
     assert refused.status_code == 422 and not (sandbox / "kc" / "kc-test-778.kc.yaml").exists()
-
-
-def test_an_update_that_the_simulator_cannot_follow_is_refused(client, sandbox):
-    data = yaml.safe_load(article(version="1.1"))
-    data["steps"] = [s for s in data["steps"] if s["step"] != 21]
-    report = post(client, "/api/kc/validate", {"filename": "n.kc.yaml", "content": yaml.safe_dump(data, sort_keys=False)}).json()
-    assert not report["ok"] and any("simulator answer key" in e for e in report["errors"])
 
 
 def test_a_new_version_keeps_the_old_one_and_shows_what_changed(client, sandbox):

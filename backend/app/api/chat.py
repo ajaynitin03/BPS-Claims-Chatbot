@@ -27,7 +27,6 @@ from app.services.chat import engine, gaps
 from app.services.documents.ocr import ocr_image
 from app.services.documents.scan import MalwareDetected, ScanUnavailable, scan_bytes
 from app.services.documents.upload import read_upload, safe_filename, validate_upload
-from app.services.simulator import service as sim_service
 
 
 
@@ -135,22 +134,6 @@ def remove(conversation_id: int, db: Session = Depends(get_db), user: User = Dep
     return {"deleted": conversation_id}
 
 
-LOCKED_MESSAGE = "The assistant is switched off while a Test is in progress. Finish the test to use it again."
-
-
-def assistant_open(db: Session = Depends(get_db), user: User = Depends(current_user)) -> None:
-    """Server-side lock: nobody can ask the assistant mid-test, whatever the browser does."""
-    if sim_service.active_test(db, user.username) is not None:
-        raise HTTPException(403, LOCKED_MESSAGE)
-
-
-@router.get("/status")
-def status(db: Session = Depends(get_db), user: User = Depends(current_user)):
-    t = sim_service.active_test(db, user.username)
-    return {"locked": t is not None, "message": LOCKED_MESSAGE if t else "",
-            "test": {"ref": t.ref, "scenario_id": t.scenario_id, "kc_id": t.kc_id} if t else None}
-
-
 @router.get("/gaps")
 def question_gaps(handled: bool = False, db: Session = Depends(get_db), _: User = Depends(require_role("supervisor"))):
     """Questions the assistant could not answer from the KCs, most asked first. Tells a supervisor which KC is missing."""
@@ -231,7 +214,7 @@ def _delete_from(db: Session, c: Conversation, first_id: int) -> None:
     db.flush()
 
 
-@router.post("/conversations/{conversation_id}/messages", dependencies=[Depends(assistant_open), Depends(ai_rate_limit)])
+@router.post("/conversations/{conversation_id}/messages", dependencies=[Depends(ai_rate_limit)])
 def send(conversation_id: int, body: ChatSend, db: Session = Depends(get_db), user: User = Depends(current_user)):
     c = _owned(db, conversation_id, user)
     _ensure_idle(c)
@@ -256,7 +239,7 @@ def send(conversation_id: int, body: ChatSend, db: Session = Depends(get_db), us
     return _reply_to(db, c, message)
 
 
-@router.post("/conversations/{conversation_id}/regenerate", dependencies=[Depends(assistant_open), Depends(ai_rate_limit)])
+@router.post("/conversations/{conversation_id}/regenerate", dependencies=[Depends(ai_rate_limit)])
 def regenerate(conversation_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
     c = _owned(db, conversation_id, user)
     _ensure_idle(c)
@@ -348,7 +331,7 @@ def _store_attachment(db: Session, c: Conversation, filename: str, data: bytes, 
     return a
 
 
-@router.post("/conversations/{conversation_id}/attachments", status_code=201, dependencies=[Depends(assistant_open)])
+@router.post("/conversations/{conversation_id}/attachments", status_code=201)
 async def attach(conversation_id: int, file: UploadFile = File(...), synthetic_attestation: bool = Form(False),
                  db: Session = Depends(get_db), user: User = Depends(current_user)):
     c = _owned(db, conversation_id, user)

@@ -1,6 +1,6 @@
 @echo off
 rem Starts the app and opens it. Keep this window open while you use it.
-title KC Trainer and Assistant
+title KC Assistant
 cd /d "%~dp0"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0start.ps1" %*
 if errorlevel 1 (

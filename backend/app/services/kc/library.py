@@ -1,7 +1,6 @@
 """Loads and validates KC articles (*.kc.yaml) and offers the Confluence-style search over them.
 
-One KC file feeds three things: the Confluence viewer in the simulator, the assistant's knowledge base and the
-simulator's answer key (which only refers to KC step numbers). Editing the KC changes all three.
+One KC file feeds the assistant's knowledge base and the Knowledge Center viewer. Editing the KC changes both.
 """
 from __future__ import annotations
 

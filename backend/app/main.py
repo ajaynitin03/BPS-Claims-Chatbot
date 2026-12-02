@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import auth, chat, platform, simulator
+from app.api import auth, chat, kc, platform
 from app.core.config import get_settings
 from app.db.session import SessionLocal, create_all
 from app.models import User
@@ -21,7 +21,6 @@ from app.services.audit import correlation_id
 from app.services.knowledge import vectors
 from app.services.knowledge.ingest import sync_knowledge
 from app.services.retention import purge
-from app.services.simulator import config as sim_config
 from app.services.synthetic.seed import reset_demo_data
 
 log = logging.getLogger("copilot")
@@ -56,7 +55,6 @@ async def lifespan(_: FastAPI):
     settings = get_settings()
     if settings.allow_real_data or not settings.demo_only:
         raise RuntimeError("This prototype only supports DEMO_ONLY=true and ALLOW_REAL_DATA=false.")
-    sim_config.check()  # the simulator answer key must agree with the KC
     create_all()
     with SessionLocal() as db:
         empty = db.query(User).count() == 0
@@ -72,7 +70,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="KC Trainer and Assistant (SYNTHETIC DEMO)", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="KC Assistant (SYNTHETIC DEMO)", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins.split(","), allow_credentials=True,
                    allow_methods=["GET", "POST", "PATCH", "DELETE"],
                    allow_headers=["Content-Type", "Authorization", "X-Requested-With", "X-Request-ID"],
@@ -111,7 +109,7 @@ async def request_context(request: Request, call_next):
         correlation_id.reset(token)
 
 
-for r in (auth.router, platform.public, platform.router, chat.router, simulator.router, simulator.kc_router):
+for r in (auth.router, platform.public, platform.router, chat.router, kc.kc_router):
     app.include_router(r)
 
 

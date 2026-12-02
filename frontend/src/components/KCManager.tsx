@@ -56,10 +56,9 @@ export default function KCManager({ onSaved }: { onSaved: () => void }) {
       {report && (
         <div className="report" aria-live="polite">
           {report.ok && !report.saved_as && <div className="notice ok"><b>Ready to save.</b> {report.info.kc_id} · version {report.info.version} · {report.info.steps} {report.info.kind === "md" ? "sections" : "steps"}{report.info.replaces ? ` · replaces version ${report.info.current_version}` : " · new article"}.</div>}
-          {report.saved_as && <div className="notice ok"><b>Saved</b> as {report.saved_as}. The assistant and the simulator now use it.</div>}
+          {report.saved_as && <div className="notice ok"><b>Saved</b> as {report.saved_as}. The assistant now uses it.</div>}
           {report.errors.length > 0 && <div className="notice error"><b>Fix these first</b><ul>{report.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
           {report.warnings.length > 0 && <div className="notice warn"><b>Worth checking</b><ul>{report.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div>}
-          {report.info.used_by_simulator?.length > 0 && <p className="small muted">Used by the simulator: {report.info.used_by_simulator.join(", ")} <Tag tone="info">answer key checked</Tag></p>}
         </div>
       )}
     </section>

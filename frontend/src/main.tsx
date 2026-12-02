@@ -11,15 +11,12 @@ import { AppContext, ErrorNote } from "./components/ui";
 import Assistant from "./pages/Assistant";
 import Audit from "./pages/Audit";
 import Knowledge from "./pages/Knowledge";
-import Oversight from "./pages/Oversight";
-import Simulator, { SimResult, SimRun } from "./pages/Simulator";
+import Questions from "./pages/Questions";
 import SignIn from "./pages/SignIn";
 
-const SIMULATOR_ROLES = ["trainee", "supervisor", "admin"];
 const navFor = (role: string): [string, string][] => [
-  ...(SIMULATOR_ROLES.includes(role) ? [["/simulator", "Simulator"] as [string, string]] : []),
   ["/assistant", "Assistant"], ["/knowledge", "Knowledge Center"],
-  ...(role === "supervisor" || role === "admin" ? [["/team", "Team"] as [string, string]] : []),
+  ...(role === "supervisor" || role === "admin" ? [["/questions", "Questions"] as [string, string]] : []),
   ...(role === "trainee" ? [] : [["/audit", "Audit log"] as [string, string]]),
 ];
 
@@ -66,16 +63,6 @@ function App() {
   const canReset = user.role === "supervisor" || user.role === "admin";
   const toasts = message && <div className="toast" role="status">{message}</div>;
 
-  // The simulator's working view is full screen: EWL on the left, Confluence on the right.
-  if (/^\/simulator\/[^/]+$/.test(location.pathname)) {
-    return (
-      <AppContext.Provider value={{ meta, user, refreshCounts }}>
-        <Routes><Route path="/simulator/:ref" element={<SimRun />} /></Routes>
-        {toasts}
-      </AppContext.Provider>
-    );
-  }
-
   const inAssistant = location.pathname.startsWith("/assistant");
   return (
     <AppContext.Provider value={{ meta, user, refreshCounts }}>
@@ -83,7 +70,7 @@ function App() {
         {banner}
         <div className="shell">
           <aside className="rail">
-            <NavLink to="/" className="product" aria-label="Home"><b>KC Trainer</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></NavLink>
+            <NavLink to="/" className="product" aria-label="Home"><b>KC Assistant</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></NavLink>
             <nav aria-label="Main">{navFor(user.role).map(([to, text]) => <NavLink key={to} to={to}>{text}</NavLink>)}</nav>
             <div className="rail-foot">
               <button className="rail-button" onClick={() => setPalette(true)}>Search <kbd>Ctrl K</kbd></button>
@@ -98,11 +85,9 @@ function App() {
               <main className="main">
                 <div className="page" key={location.pathname}>
                   <Routes>
-                    <Route path="/" element={<Navigate to={SIMULATOR_ROLES.includes(user.role) ? "/simulator" : "/assistant"} replace />} />
-                    <Route path="/simulator" element={<Simulator />} />
-                    <Route path="/simulator/:ref/result" element={<SimResult />} />
+                    <Route path="/" element={<Navigate to="/assistant" replace />} />
                     <Route path="/knowledge" element={<Knowledge />} />
-                    <Route path="/team" element={user.role === "supervisor" || user.role === "admin" ? <Oversight /> : <Navigate to="/" replace />} />
+                    <Route path="/questions" element={user.role === "supervisor" || user.role === "admin" ? <Questions /> : <Navigate to="/" replace />} />
                     <Route path="/audit" element={<Audit />} />
                     <Route path="*" element={<div className="empty">This page does not exist.</div>} />
                   </Routes>

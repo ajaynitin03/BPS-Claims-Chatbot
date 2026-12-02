@@ -23,7 +23,6 @@ function groups(items: Conversation[]): [string, Conversation[]][] {
   return out.filter(([, list]) => list.length);
 }
 
-type Lock = { locked: boolean; message: string; test: { ref: string } | null };
 
 export default function Assistant({ user }: { user: any }) {
   const location = useLocation();
@@ -46,7 +45,6 @@ export default function Assistant({ user }: { user: any }) {
   const [dragging, setDragging] = useState(false);
   const [starters, setStarters] = useState<{ prompts: { group: string; text: string }[]; mode: string; model: string } | null>(null);
   const [renaming, setRenaming] = useState<{ id: number; title: string } | null>(null);
-  const [lock, setLock] = useState<Lock | null>(null);
   const [walking, setWalking] = useState(false);
 
   const shown = useRef<number | null>(null); // which chat the message list belongs to
@@ -60,13 +58,6 @@ export default function Assistant({ user }: { user: any }) {
   }, [search]);
   useEffect(() => { const t = setTimeout(refresh, search ? 250 : 0); return () => clearTimeout(t); }, [refresh, search]);
   useEffect(() => { api("/chat/starters").then(setStarters).catch(() => {}); }, []);
-  // A Test switches the assistant off. Look again whenever the person comes back to this tab.
-  useEffect(() => {
-    const look = () => api<Lock>("/chat/status").then(setLock).catch(() => {});
-    look();
-    window.addEventListener("focus", look);
-    return () => window.removeEventListener("focus", look);
-  }, []);
 
   useEffect(() => {
     setPanel(null);
@@ -131,7 +122,6 @@ export default function Assistant({ user }: { user: any }) {
       });
     } catch (e) {
       setError((e as Error).message);
-      api<Lock>("/chat/status").then(setLock).catch(() => {}); // a refused reply usually means a Test started elsewhere
       if (here() && reply) patch({ status: "error", notice: "The connection was lost. Reload to see whether the reply was saved." });
       else setText((t) => t || (body as { content?: string })?.content || "");
     }
@@ -142,7 +132,7 @@ export default function Assistant({ user }: { user: any }) {
   async function send(content: string, editOf?: Message) {
     const message = content.trim();
     const attachments = editOf ? editOf.attachments : files;
-    if ((!message && !attachments.length) || replying || uploading || lock?.locked) return;
+    if ((!message && !attachments.length) || replying || uploading) return;
     try {
       const chat = await ensureChat();
       if (!editOf) { setText(""); setFiles([]); }
@@ -155,7 +145,7 @@ export default function Assistant({ user }: { user: any }) {
   }
 
   function regenerate() {
-    if (!chatId || replying || lock?.locked) return;
+    if (!chatId || replying) return;
     run(chatId, `/chat/conversations/${chatId}/regenerate`, undefined, (all) => {
       const last = [...all].reverse().find((m) => m.role === "user");
       return all.filter((m) => !last || m.id < last.id);
@@ -165,7 +155,7 @@ export default function Assistant({ user }: { user: any }) {
   const stop = () => { if (replying?.reply) api(`/chat/messages/${replying.reply}/stop`, { method: "POST" }).catch((e) => setError(e.message)); };
 
   async function upload(chosen: File[], confirmed = attested) {
-    if (!chosen.length || lock?.locked) return;
+    if (!chosen.length) return;
     if (!confirmed) { setHeld(chosen); return; }
     const room = 4 - files.length;
     if (chosen.length > room) setError("A message can carry up to 4 files.");
@@ -227,7 +217,7 @@ export default function Assistant({ user }: { user: any }) {
           <span className="wordmark">Chats</span>
           <button type="button" className="icon only-narrow" onClick={() => setDrawer(false)} aria-label="Close chat list"><Icon name="close" /></button>
         </div>
-        <button type="button" className="new" disabled={!!lock?.locked} onClick={() => { shown.current = -1; navigate("/assistant"); }}><Icon name="plus" />New chat</button>
+        <button type="button" className="new" onClick={() => { shown.current = -1; navigate("/assistant"); }}><Icon name="plus" />New chat</button>
         <label className="search"><Icon name="search" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search chats" aria-label="Search chats" /></label>
         <nav className="history">
           {groups(list).map(([name, items]) => (
@@ -280,7 +270,7 @@ export default function Assistant({ user }: { user: any }) {
                 </ul>
                 <div className="starters">
                   {prompts.map((p) => (
-                    <button type="button" key={p.text} disabled={!!lock?.locked} onClick={() => send(p.text)}>
+                    <button type="button" key={p.text} onClick={() => send(p.text)}>
                       <small>{p.group}</small>{p.text}
                     </button>
                   ))}
@@ -304,15 +294,8 @@ export default function Assistant({ user }: { user: any }) {
                 <div><button type="button" onClick={() => setHeld([])}>Cancel</button><button type="button" className="solid" onClick={confirmSynthetic}>These files are synthetic</button></div>
               </div>
             )}
-            {lock?.locked && (
-              <div className="locked" role="status">
-                <b>The assistant is switched off during your Test.</b>
-                <span>It comes back as soon as you finish the test.</span>
-                {lock.test && <Link className="button primary" to={`/simulator/${lock.test.ref}`}>Return to the test</Link>}
-              </div>
-            )}
-            {walking && !lock?.locked && <StepWalker disabled={!!replying} onClose={() => setWalking(false)} onAsk={(t) => send(t)} />}
-            <form className={`composer${lock?.locked ? " off" : ""}`} onSubmit={(e) => { e.preventDefault(); send(text); }}>
+            {walking && <StepWalker disabled={!!replying} onClose={() => setWalking(false)} onAsk={(t) => send(t)} />}
+            <form className="composer" onSubmit={(e) => { e.preventDefault(); send(text); }}>
               {(files.length > 0 || uploading > 0) && (
                 <div className="pending">
                   {files.map((a) => (
@@ -325,24 +308,24 @@ export default function Assistant({ user }: { user: any }) {
                   {uploading > 0 && <span className="file-chip loading">Reading file…</span>}
                 </div>
               )}
-              <textarea ref={input} rows={1} value={text} maxLength={8000} disabled={!!lock?.locked} placeholder="Ask about any step in a KC" aria-label="Message"
+              <textarea ref={input} rows={1} value={text} maxLength={8000} placeholder="Ask about any step in a KC" aria-label="Message"
                 onChange={(e) => setText(e.target.value)} onPaste={onPaste}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />
               <div className="composer-bar">
                 <input ref={picker} type="file" multiple hidden accept=".pdf,.docx,.txt,.md,.json,.png,.jpg,.jpeg"
                   onChange={(e) => { upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
-                <button type="button" className="icon" disabled={!!lock?.locked} onClick={() => picker.current?.click()} aria-label="Attach files" title="Attach files"><Icon name="clip" size={18} /></button>
-                <button type="button" className={`steps-toggle${walking ? " on" : ""}`} disabled={!!lock?.locked} aria-pressed={walking} onClick={() => setWalking(!walking)} title="Follow a KC step by step">I'm on a step</button>
+                <button type="button" className="icon" onClick={() => picker.current?.click()} aria-label="Attach files" title="Attach files"><Icon name="clip" size={18} /></button>
+                <button type="button" className={`steps-toggle${walking ? " on" : ""}`} aria-pressed={walking} onClick={() => setWalking(!walking)} title="Follow a KC step by step">I'm on a step</button>
                 <span className="hint">Enter to send · Shift+Enter for a new line</span>
                 {busy
                   ? <button type="button" className="go" onClick={stop} aria-label="Stop writing" title="Stop"><Icon name="stop" /></button>
-                  : <button type="submit" className="go" disabled={(!text.trim() && !files.length) || uploading > 0 || !!lock?.locked} aria-label="Send" title="Send"><Icon name="send" /></button>}
+                  : <button type="submit" className="go" disabled={(!text.trim() && !files.length) || uploading > 0} aria-label="Send" title="Send"><Icon name="send" /></button>}
               </div>
             </form>
             <p className="disclaimer">Replies can be wrong. Check the KC step before you act on one.</p>
           </div>
         </div>
-        {dragging && !lock?.locked && <div className="drop-hint">Drop files to attach</div>}
+        {dragging && <div className="drop-hint">Drop files to attach</div>}
       </main>
 
       {panel && (

@@ -2,7 +2,7 @@
 
 > **SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES.** Never load real data into this prototype.
 
-How to install and run the KC Trainer and Assistant on a Windows 10 or 11 computer. No administrator rights, Docker, WSL or database server are needed to run it.
+How to install and run the KC Assistant on a Windows 10 or 11 computer. No administrator rights, Docker, WSL or database server are needed to run it.
 
 ## Quick start
 
@@ -69,11 +69,11 @@ The sign-in screen shows one-click demo accounts.
 
 | Account | Username | Can do |
 |---|---|---|
-| Tara Trainee | `trainee.demo` | Practise in the simulator (own attempts), ask the assistant |
+| Tara Trainee | `trainee.demo` | Ask the assistant |
 | Priya Processor | `processor.demo` | Ask the assistant, read the Knowledge Center |
 | Uma Underwriter | `underwriter.demo` | Same, plus the audit log |
 | Sam Senior Underwriter | `senior.demo` | Same, plus the audit log |
-| Sasha Supervisor | `supervisor.demo` | Also sees everyone's simulator attempts and resets the demo data |
+| Sasha Supervisor | `supervisor.demo` | Also sees the unanswered-questions list and resets the demo data |
 | Alex Admin | `admin.demo` | Same as the supervisor |
 
 Password sign-in also works. The default password is `Synthetic-Demo-2026`; change `DEMO_PASSWORD` in `.env`, then reset the demo data. Set `DEMO_QUICK_LOGIN=false` to remove the one-click buttons on a shared computer.
@@ -89,7 +89,7 @@ Password sign-in also works. The default password is `Synthetic-Demo-2026`; chan
 
 ## 6. Optional: connect Gemini
 
-Without a key the app runs in **offline mode**: the simulator, search and KC answers all work, and nothing is sent anywhere.
+Without a key the app runs in **offline mode**: search and KC answers all work, and nothing is sent anywhere.
 
 To use Gemini:
 1. Create a free API key at https://aistudio.google.com/apikey in a Google project that has **billing disabled**.
@@ -162,11 +162,11 @@ After changing a database model, add a migration in `backend\migrations\versions
 |---|---|
 | "running scripts is disabled on this system" | Use the `powershell -ExecutionPolicy Bypass -File` form |
 | "Port 8000 is already in use" | Run `stop.ps1` |
-| Only a box saying "Loading the KC Trainer and Assistant…" | Your usual browser did not run the app (often an extension or low memory). Run `open-app.ps1` for a clean window |
+| Only a box saying "Loading the KC Assistant…" | Your usual browser did not run the app (often an extension or low memory). Run `open-app.ps1` for a clean window |
 | `py` is not recognised | Reinstall Python 3.12 with the launcher selected |
 | "out of memory", or the browser shows `ERR_INSUFFICIENT_RESOURCES` | Close editors, browsers and chat apps; set `VECTOR_SEARCH=off` |
 | Startup says the database is from an earlier version | `start.ps1 -Reset` (a database from the SOP version is upgraded automatically, so this should be rare) |
-| Startup fails naming a YAML file, or says the answer key and the KC disagree | Fix the field or KC step it names in `configuration\simulator\` or `knowledge_base\kc\` |
+| Startup fails naming a YAML file | Fix the field or the KC step it names in `knowledge_base\kc\` |
 | Sign-in keeps returning to the first screen | Use `http://localhost:8000` (not the computer's network name) and allow cookies |
 | "Too many sign-in attempts" or "Too many AI requests" | Wait one minute |
 | Account locked | Wait five minutes, or reset with `start.ps1 -Reset` |

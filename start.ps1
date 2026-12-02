@@ -1,4 +1,4 @@
-# Starts the KC Trainer and Assistant (synthetic demo) on Windows. No admin rights, Docker or WSL needed.
+# Starts the KC Assistant (synthetic demo) on Windows. No admin rights, Docker or WSL needed.
 # Usage:  .\start.ps1               install if needed, run backend + frontend, open the browser
 #         .\start.ps1 -Setup        install and build only, do not start (used by setup.bat)
 #         .\start.ps1 -Reset        delete the local demo database first (it is re-seeded)

@@ -15,7 +15,6 @@ import yaml
 from app.core.config import get_settings
 from app.services.kc import library as kclib
 from app.services.knowledge import ingest
-from app.services.simulator import config as sim_config
 
 MAX_BYTES = 400_000
 _SLUG = re.compile(r"[^A-Za-z0-9._-]+")
@@ -81,12 +80,8 @@ def _check_yaml(content: str, errors: list[str], warnings: list[str], info: dict
         warnings.append(f"Status is '{kc.status}'. The assistant only answers from approved articles.")
     if kc.placeholder:
         warnings.append("This article is marked as a placeholder, so the assistant will not use it.")
-    uses = {s.id: s for s in sim_config.scenarios().values() if s.kc_id == kc.kc_id}
-    if uses:
-        problems = sim_config.validate_against_kc(uses, kc)
-        errors += [f"The simulator answer key must be updated first: {p}" for p in problems]
     info.update(kc_id=kc.kc_id, title=kc.title, version=kc.version, status=kc.status, steps=len(kc.steps),
-                screens=len(kc.screens), used_by_simulator=sorted(uses))
+                screens=len(kc.screens))
 
 
 def _check_markdown(content: str, errors: list[str], warnings: list[str], info: dict) -> None:
@@ -107,7 +102,7 @@ def _check_markdown(content: str, errors: list[str], warnings: list[str], info: 
     if not any(re.search(r"(?i)\bstep\s*\d", c.heading_path + " " + c.text) for c in chunks):
         warnings.append("No section mentions a step number, so answers about a numbered step will not find it.")
     info.update(kc_id=str(meta["doc_id"]), title=str(meta["title"]), version=str(meta["version"]),
-                status=str(meta["status"]), steps=len(chunks), screens=0, used_by_simulator=[])
+                status=str(meta["status"]), steps=len(chunks), screens=0)
 
 
 def save(db, filename: str, content: str) -> dict:  # noqa: ANN001
@@ -129,7 +124,6 @@ def save(db, filename: str, content: str) -> dict:  # noqa: ANN001
             path = target
     path.write_text(content if content.endswith("\n") else content + "\n", encoding="utf-8")
     kclib.reload_library()
-    sim_config.reload()
     settings = get_settings()
     report["reindexed"] = ingest.ingest(db, settings.knowledge_dir, settings.index_path)
     db.commit()

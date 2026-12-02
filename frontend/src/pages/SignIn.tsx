@@ -3,7 +3,7 @@ import { api, useAction } from "../api";
 import { ErrorNote } from "../components/ui";
 
 const ROLE_BLURB: Record<string, string> = {
-  "trainee.demo": "Practises work items in the simulator", "processor.demo": "Uses the assistant while working",
+  "trainee.demo": "Asks the assistant", "processor.demo": "Uses the assistant while working",
   "underwriter.demo": "Uses the assistant while working", "senior.demo": "Uses the assistant while working",
   "supervisor.demo": "Reviews every attempt", "admin.demo": "Administration",
 };
@@ -25,12 +25,12 @@ export default function SignIn({ onSignedIn }: { onSignedIn: (user: any) => void
   return (
     <main className="signin">
       <section className="signin-hero">
-        <span className="mark">KC Trainer</span>
+        <span className="mark">KC Assistant</span>
         <div>
           <h1>Learn the process, the right way.</h1>
-          <p>Practise a work item in a simulated EWL beside the Knowledge Center, and ask an assistant that answers only from the KC and shows the step it used.</p>
+          <p>Ask a question about a Knowledge Center procedure, claim or quote. Every answer comes only from the KC and says where to find it.</p>
         </div>
-        <ul><li>KC-based simulator</li><li>Scored attempts</li><li>Cited answers</li><li>Tamper-evident record</li></ul>
+        <ul><li>KC-only answers</li><li>Shows where to look</li><li>Question audit log</li><li>Tamper-evident record</li></ul>
       </section>
       <div className="signin-card">
         <h2>Who is at the desk?</h2>

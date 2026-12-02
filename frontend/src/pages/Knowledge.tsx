@@ -4,7 +4,7 @@ import KCDiff from "../components/KCDiff";
 import KCManager from "../components/KCManager";
 import { PageHead, State, Tag, useAppContext } from "../components/ui";
 
-/** The Knowledge Center articles the simulator and the assistant are built on. */
+/** The Knowledge Center articles the assistant answers from. */
 export default function Knowledge() {
   const { user } = useAppContext();
   const { data: docs, error, loading, reload } = useApi("/knowledge");
@@ -27,7 +27,7 @@ export default function Knowledge() {
   }
   return (
     <>
-      <PageHead title="Knowledge Center" subtitle="The only source the simulator and the assistant use." />
+      <PageHead title="Knowledge Center" subtitle="The only source the assistant uses." />
       <section className="panel">
         <form className="kc-search" onSubmit={search} role="search">
           <label className="sr-only" htmlFor="kc-q">Search the Knowledge Center</label>

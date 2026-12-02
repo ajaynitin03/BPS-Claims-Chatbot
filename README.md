@@ -1,136 +1,42 @@
-# KC Trainer and Assistant
+# KC Assistant
 
-> **SYNTHETIC DEMONSTRATION DATA — NOT ACTUAL USSA POLICY OR UNDERWRITING RULES.** Never load real data into this prototype.
+A chatbot for BPS employees who have a doubt while working. It answers **only** from Knowledge Center (KC) articles, and only about KC procedures, claims and quotes. There are no SOPs. It is a separate product from the training module, which lives on the `kc-academy` branch.
 
-Teaches trainees and employees the correct way to process an underwriting work item, using **Knowledge Center (KC) articles as the only source of truth**. There are no SOPs: the simulator, the Confluence viewer and the assistant all read the same KC file.
+> **SYNTHETIC DEMONSTRATION DATA. NOT ACTUAL USSA POLICY OR UNDERWRITING RULES.**
 
-| Part | For | What it does |
-|---|---|---|
-| **Simulator** | Trainees (and supervisors) | A split screen, like the real desk: a simulated **EWL** on the left, **Confluence** (KC search and articles) on the right. The trainee processes a work item; every action is checked against the KC step it belongs to, and the attempt is scored pass or fail. |
-| **Assistant** | Everyone | A chatbot that answers only from the KC, cites the step it used, and says "That isn't covered in the KCs I have" instead of guessing. |
-| **Knowledge Center** | Everyone | Lists the KC articles and shows their steps. |
-| **Audit log** | Everyone except trainees | A tamper-evident record of what happened. |
+## What an employee gets
 
-Setup and Windows instructions are in [SETUP.md](SETUP.md).
+* **Plain answers in the order they work.** "How do I open a member account?" returns the steps, written the way a colleague would explain them, with where to look (**EWL** on the left, **Confluence** on the right) instead of screen numbers nobody could know.
+* **Only the KC.** If no approved article covers a question, it says so and points to the supervisor. It never guesses.
+* **Only KC topics.** Procedures, claims and quotes. Anything else gets a short, polite refusal. Attempts to talk it out of its rules, or to inject instructions through a question or an attachment, are stopped before any model is called.
+* **Layout that holds.** Long replies, tables, code and links wrap inside the chat card.
+* **Step walker.** "I'm on a step" walks through an article with Back and Next and one-click questions about the current step.
+* **Attachments.** Screenshots and documents can be added to a question. Sensitive numbers are redacted before anything is sent to a model.
 
-## The simulator
+## Where the answers come from
 
-Five scenarios for the demo KC (`KC-VPP-NAR-001`, VPP Non Automatic Renewal): clean renewal, Member Number mismatch, no active policy, policy address mismatch, system error during renewal.
+One KC file (`knowledge_base/kc/*.kc.yaml`) feeds the answers, the Knowledge Center viewer and the retrieval index. Each step can carry the ways people actually ask about it (`asked_as`), and the retriever combines keyword, metadata and, when available, meaning search. Only articles with `status: approved` are served. A reply that names a KC step it was not shown is replaced by the KC text itself.
 
-Three modes:
+**Gemini is optional.** With a key in `.env` the reply is written by Gemini from the retrieved KC text. Without one, the app runs in offline mode and answers with the same KC text, structured. Both paths go through the same scope check and the same audit.
 
-| Mode | Callouts on the screen | Feedback while working |
-|---|---|---|
-| **Guided** | Yes | Next-step hint and an explanation after each action |
-| **Practice** | No | Only "re-read KC step N" when something is wrong |
-| **Test** | No | None. The score is shown at the end |
+## Security and the audit log
 
-**Scoring** (set in `configuration/simulator/vpp_nar.yaml`, no code needed): every expected action has a weight and points to KC step numbers. Fields earn partial credit; ODOC notes are matched approximately. Doing something outside the process costs 2 points (capped at 20). The pass mark is 80. A **critical** step done wrongly or skipped fails the attempt whatever the score. The answer key never leaves the server.
+Every question is written to a tamper-evident, hash-chained audit log: who asked, when, the outcome (answered, not covered, off topic, blocked) and the question text with personal data redacted, plus a hash of the original. Entries survive a chat being deleted. Supervisors see the questions the KCs could not answer on the **Questions** page, which shows which article to write or fix next. Passwords and sessions are hashed and HttpOnly, state changes need a custom header (CSRF guard), and uploads are scanned where Defender is available.
 
-Trainees see only their own attempts. Supervisors and admins see everyone's.
+## Running it
 
-**Every attempt gets new data.** Member, address, case, fire department and the rest are drawn from a seed stored with the attempt, so a reload shows the same case and "Same case, guided" on the result page replays it. The worklist contains look-alike cases (case numbers one digit apart, the same member assigned to someone else). Seven scenarios include two mixed ones. Each has a target time, shown on a timer.
+See [SETUP.md](SETUP.md). On Windows: `setup.bat`, then `run.bat`, and `stop.bat` to stop.
 
-**Learning path.** Guided, then Practice, then Test, per scenario. Passing every scenario in Test marks a trainee *Ready for live work*. **Quick drills** ask "what comes next" and "what do you do when…" questions built from the KC, starting with the steps the trainee misses most. After an attempt, **Replay** lists every action next to what the KC expects.
+## Adding or updating a KC
 
-**Supervisors** get a **Team** page: pass rate, average score and time per scenario, the KC steps people miss most, progress per trainee, assignments with due dates, a CSV export, and the list of questions the assistant could not answer from the KCs (the articles to write next).
-
-**The assistant** checks its own answers: a reply that names a KC step it was not shown is replaced by the KC text itself. "I'm on a step" walks through an article with Back and Next and one-click questions about the current step.
-
-**Adding or updating a KC** (Knowledge Center page, supervisors): paste or choose a `.kc.yaml` or `.md` file (a Word file becomes a Markdown draft), press Check, then Save. A KC the simulator uses is refused if its steps no longer match the answer key. The previous version is kept under `data/kc_versions`, and the article page compares versions step by step.
-
-## How the KC drives everything
-
-```
-knowledge_base/kc/*.kc.yaml        one article: steps, IF/THEN branches, and the screen callouts
-        │
-        ├── configuration/simulator/vpp_nar.yaml   answer key: references KC step numbers only
-        ├── Confluence viewer (right-hand side of the simulator)
-        └── assistant: each step and screen becomes a passage the chatbot can cite
-```
-
-At startup the answer key is checked against the KC: every KC step must be covered and every step the key mentions must exist. A change to the KC that breaks the key stops the app from starting, and a test enforces the same.
-
-Three **placeholder** KCs (`placeholder: true`) exist so the Confluence search has more than one article to choose from. They are stored but never used in answers.
-
-### Adding or changing a KC
-
-1. Add or edit a `*.kc.yaml` in `knowledge_base/kc/` (copy `vpp_nar_renewal.kc.yaml`). Keep the step text word for word.
-2. Add the answer key and scenarios for it in `configuration/simulator/`.
-3. Start the app. It reloads changed KCs by itself. `python -m pytest` checks the coverage rule and the assistant's retrieval.
-
-YAML note: unquoted `no` and `yes` become booleans. Quote them.
-
-## The assistant
-
-- Answers come from numbered KC sources and cite them as `[1]`. The step number is named every time.
-- "What do I do in step 14?", "steps 5 to 7", and follow-ups such as "what is next?" are understood.
-- Search combines keywords, a synonym list for everyday wording and (optionally) a local meaning model.
-- With a Gemini key it writes plain-language answers; **without a key it still works offline** and shows the matching KC steps.
-- Files and pictures can be attached. Text is screened and redacted before it reaches Google. Pictures are sent as they are.
-- It cannot change records; the person does the work in EWL.
-
-## Who can do what
-
-| Account | Simulator | Assistant, Knowledge | Audit log |
-|---|---|---|---|
-| Tara Trainee (`trainee.demo`) | Own attempts | Yes | No |
-| Priya Processor, Uma Underwriter, Sam Senior (`*.demo`) | No | Yes | Yes |
-| Sasha Supervisor (`supervisor.demo`) | All attempts | Yes | Yes, and can reset the demo data |
-| Alex Admin (`admin.demo`) | All attempts | Yes | Yes, and can reset the demo data |
-
-## Architecture
-
-FastAPI + SQLAlchemy + SQLite (PostgreSQL optional) on the server; React 18 + Vite + TypeScript on the screen. The server serves the built screens, so the demo is one process.
-
-```
-backend/app/
-  api/         auth, chat (assistant), simulator (+ KC), platform (health, knowledge, audit, admin)
-  services/
-    kc/          the KC library: parse, validate, search
-    simulator/   answer key loader, pure replay engine, scoring, sessions
-    chat/        what the assistant may know for one turn, prompt and streaming
-    knowledge/   KC ingest, search (SQLite FTS5 + optional meaning vectors)
-    ai/          Gemini connection: key rotation, pacing, redaction, injection screening
-    documents/   attachment reading: PDF, Word, text, OCR; malware scan
-  models/      database tables       migrations/   Alembic
-frontend/src/  pages (Simulator, Assistant, Knowledge Center, Audit), sim/ (EWL and Confluence screens)
-```
-
-Design decisions that matter:
-
-- **The engine is pure and replay-based.** An attempt is a list of actions; the score and the screen state are rebuilt from that list, so results are reproducible and testable without a browser.
-- **The answer key points at KC steps, never at its own copy of the text.** There is no second source to drift.
-- **Only approved KCs are served to the assistant.** Placeholders and unapproved versions are not.
-- **Untrusted text stays data.** Attachments and retrieved passages are wrapped and screened for instructions.
-
-## Security and privacy
-
-Synthetic data only; real documents are refused (attestation, sensitive-number screening). Local sign-in with scrypt-hashed passwords, lock-out, HttpOnly SameSite=Strict cookies and a CSRF header. Uploads are type-checked, scanned (Microsoft Defender when present) and pictures are re-encoded. The audit log is hash-chained and archived on reset. Raw AI output and usage logs are purged after 30 and 90 days.
+Knowledge Center page (supervisors): choose a `.kc.yaml` or `.md` file (a Word file becomes a Markdown draft), press Check, then Save. The previous version is kept under `data/kc_versions`, and the article page compares versions step by step.
 
 ## Tests
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\start.ps1 -Test
-```
+`backend`: `python -m pytest`. It includes a set of golden questions on the VPP renewal KC, scope and injection cases, retrieval, KC import and the platform rules. `frontend`: `npx tsc --noEmit` and `npm run build`.
 
-About 90 tests: the simulator (every scenario passes when played correctly, critical steps fail, penalties, no answer-key leak, role gating), the KC coverage rule, the assistant (named steps, follow-ups, "not covered", no placeholder answers, retrieval hit rate), sign-in, audit chain, migrations (including upgrading a database from the old SOP version), and the Gemini connection against a fake server.
+## Known limits
 
-## Limits
-
-- One real KC (the demo). The client has 10+ per process; adding them is the work in "Adding or changing a KC".
-- The EWL and Confluence screens are rebuilt from wireframes and flagged where a screen was assumed. They should be checked against the real screens when those arrive.
-- Underwriting only. Claims are out of scope.
-- Gemini output quality has not been evaluated; the offline path has.
-
-## Files
-
-| Path | Purpose |
-|---|---|
-| `knowledge_base/kc/` | The KC articles (the only knowledge) |
-| `configuration/simulator/` | Answer keys, scenarios, scoring |
-| `backend/`, `frontend/` | Server and screens |
-| `scripts/check_gemini.py` | Tests the live Gemini connection with one small request |
-| `scripts/download_models.py` | Downloads the optional search-by-meaning model |
-| `start.ps1`, `run.bat`, `setup.bat`, `stop.*`, `open-app.ps1` | Windows helpers |
-| `.env.example` | Settings (copy to `.env`) |
+* The KC articles are placeholders for the client's real ones. KC steps 11, 19 and 20 do not exist in the sample article.
+* Answer quality with Gemini depends on the model and key, and could not be measured without one. The offline path is tested.
+* Sign-in is a local demonstration. Real single sign-on and a production database are not built.
