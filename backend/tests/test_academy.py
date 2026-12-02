@@ -348,30 +348,11 @@ def test_transcript_is_available(client):
     assert len(cues) > 100 and "Non-Automatic Renewal" in cues[0]["text"]
 
 
-def test_every_story_has_a_film_that_is_served_to_signed_in_people_only(client):
+def test_no_story_films_or_story_cases_are_offered(client):
     h = headers("trainee.demo")
     me = client.get(f"{API}/me", headers=h).json()
-    films = me["course"]["films"]
-    assert {f["id"] for f in films} == {"eleanor_ring", "priya_first_ring", "hartley_heirlooms"}
-    for f in films:
-        assert f["title"] and f["duration_seconds"] > 0 and "file" not in f and "poster" not in f
-        assert client.get(f"{API}/films/{f['id']}", headers=h).headers["content-type"] == "video/mp4"
-        assert client.get(f"{API}/films/{f['id']}/poster", headers=h).status_code == 200
-        assert client.get(f"{API}/films/{f['id']}").status_code == 401
+    assert me["course"]["films"] == [] and me["practice"]["stories"] == []
     # only films the course lists can be asked for, whatever the id looks like
-    for bad in ("nope", "..%2F..%2Fmain", "course_vpp_nar"):
+    for bad in ("nope", "eleanor_ring", "..%2F..%2Fmain", "course_vpp_nar"):
         assert client.get(f"{API}/films/{bad}", headers=h).status_code == 404
-    # every story case has a film, and every film belongs to a story case
-    assert {s["scenario_id"] for s in me["practice"]["stories"]} == {f["id"] for f in films}
 
-
-def test_the_journey_lists_the_story_cases_without_their_care_scoring(client, clock):
-    h = headers("trainee.demo")
-    me = client.get("/api/academy/me", headers=h).json()
-    stories = me["practice"]["stories"]
-    assert {s["scenario_id"] for s in stories} == {"eleanor_ring", "priya_first_ring", "hartley_heirlooms"}
-    for s in stories:
-        assert s["who"] and s["headline"] and s["passed"] is False and s["best"] is None
-        assert set(s) == {"scenario_id", "title", "passed", "best", "who", "headline"}  # nothing about care or moments
-    # the stories are extra practice: none of them is needed to open the final or earn the certificate
-    assert not {s["scenario_id"] for s in stories} & {r["scenario_id"] for r in me["practice"]["required"]}
