@@ -11,7 +11,7 @@ A chatbot for BPS employees who have a doubt while working. It answers **only** 
 * **Only KC topics.** Procedures, claims and quotes. Anything else gets a short, polite refusal. Attempts to talk it out of its rules, or to inject instructions through a question or an attachment, are stopped before any model is called.
 * **Layout that holds.** Long replies, tables, code and links wrap inside the chat card.
 * **Step walker.** "I'm on a step" walks through an article with Back and Next and one-click questions about the current step.
-* **Attachments.** Screenshots and documents can be added to a question. Sensitive numbers are redacted before anything is sent to a model.
+* **Attachments.** Screenshots and documents can be added to a question. Personal data in text is redacted before it goes to a model. Pictures cannot be redacted, so they are sent as they are while the data is synthetic; set `CHAT_SEND_IMAGES=false` to send only the text read from them.
 
 ## Where the answers come from
 
