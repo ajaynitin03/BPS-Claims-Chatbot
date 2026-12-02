@@ -243,7 +243,8 @@ export function SimResult() {
               <div className={`big ${r.passed ? "pass" : "fail"}`}><CountUp value={r.score} /><small>/100</small></div>
               <div>
                 <Tag tone={r.passed ? "ok" : "bad"}>{r.passed ? "Passed" : "Not passed"}</Tag>
-                <p className="small">Pass mark {r.pass_mark}. {r.failed_on_critical ? "A critical step was not done correctly, so this attempt cannot pass whatever the score." : r.passed ? "Well done." : "The score is below the pass mark."}</p>
+                <p className="small">Pass mark {r.pass_mark}. {r.failed_on_critical ? "A critical step was missed or done wrongly, so this attempt cannot pass whatever the score:" : r.passed ? (r.critical_weak?.length ? "Well done. Some critical steps had small slips, marked below." : "Well done.") : "The score is below the pass mark."}</p>
+                {r.failed_on_critical && <ul className="small crit-list">{r.items.filter((x: any) => r.critical_failed.includes(x.id)).map((x: any) => <li key={x.id}><b>{x.label}</b> (KC step {x.kc.map((k: any) => k.step).join(", ")})</li>)}</ul>}
                 <p className="small muted">{r.wrong_actions} action{r.wrong_actions === 1 ? "" : "s"} outside the process{r.penalty ? ` (−${r.penalty} points)` : ""} · {r.kc_lookups} KC lookup{r.kc_lookups === 1 ? "" : "s"} · {Math.max(1, Math.round(r.duration_seconds / 60))} min{r.target_minutes ? (r.duration_seconds > r.target_minutes * 60 ? ` (target ${r.target_minutes}: over by ${Math.round(r.duration_seconds / 60 - r.target_minutes)})` : ` (target ${r.target_minutes}: within it)`) : ""}{r.kc_version ? ` · KC version ${r.kc_version}` : ""}</p>
               </div>
             </section>

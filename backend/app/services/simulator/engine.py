@@ -157,14 +157,19 @@ def grade(scenario: Scenario, state: State, kc: KC | None = None) -> dict:
     cfg = scenario.scoring
     total = sum(i.weight for i in scenario.items)
     earned = 0.0
-    rows, critical_failed = [], []
+    rows, critical_failed, critical_weak = [], [], []
+    # A critical step fails the run when it was skipped or mostly wrong. One slip inside a step that was otherwise
+    # right (a typo in one of five fields) costs points but does not fail the whole attempt.
+    critical_floor = float(cfg.get("critical_min_credit", 0.5))
     for it in scenario.items:
         r = state.resolved.get(it.id)
         credit = r.credit if r else 0.0
         status = "missed" if r is None else "skipped" if r.skipped else status_for(credit)
         earned += it.weight * credit
-        if it.critical and credit < 1.0:
+        if it.critical and credit < critical_floor:
             critical_failed.append(it.id)
+        elif it.critical and credit < 1.0:
+            critical_weak.append(it.id)
         rows.append({
             "id": it.id, "label": it.label, "status": status, "credit": round(credit, 2), "weight": it.weight,
             "earned": round(it.weight * credit, 2), "critical": it.critical,
@@ -178,6 +183,6 @@ def grade(scenario: Scenario, state: State, kc: KC | None = None) -> dict:
     pass_mark = cfg.get("pass_mark", 80)
     fails_on_critical = cfg.get("critical_steps_fail_run", True) and bool(critical_failed)
     return {"score": score, "pass_mark": pass_mark, "passed": score >= pass_mark and not fails_on_critical,
-            "failed_on_critical": fails_on_critical, "critical_failed": critical_failed,
+            "failed_on_critical": fails_on_critical, "critical_failed": critical_failed, "critical_weak": critical_weak,
             "wrong_actions": state.wrong_actions, "penalty": penalty, "earned": round(earned, 2), "total": total,
             "kc_lookups": state.kc_lookups, "items": rows, "completed": state.done}

@@ -419,3 +419,22 @@ def test_assignments_reach_the_trainee_and_complete_when_they_finish(client):
     assert next(a for a in mine if a["id"] == made["id"])["done"]
     assert client.delete(f"/api/sim/assignments/{made['id']}", headers=sup).status_code == 204
     assert client.delete(f"/api/sim/assignments/{made['id']}", headers=sup).status_code == 404
+
+
+def test_one_slip_inside_a_critical_step_costs_points_but_does_not_fail_the_attempt():
+    sc = config.scenarios()["clean_renewal"]
+    events = perfect_events(sc)
+    for i, (action, value) in enumerate(events):
+        if action == "ewl.search" or not isinstance(value, dict):
+            continue
+    item = next(i for i in sc.items if i.critical and len(i.expect) >= 3)
+    wrong = []
+    for action, value in events:
+        if action == item.action and isinstance(value, dict):
+            value = dict(value)
+            first = next(iter(item.expect))
+            value[first] = "totally wrong"
+        wrong.append((action, value))
+    r = run(sc, wrong)
+    assert item.id in r["critical_weak"] and not r["critical_failed"]
+    assert r["score"] >= 80 and r["passed"]
