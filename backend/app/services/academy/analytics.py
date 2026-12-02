@@ -13,7 +13,7 @@ from app.models import AcademyAttempt, AcademyCertificate, AcademyProgress, SimS
 from app.services.academy import service
 from app.services.academy.content import course
 
-LEARNER_ROLES = ("trainee", "processor", "underwriter")
+LEARNER_ROLES = ("trainee",)
 STATUS = ["Not started", "Watching the video", "Knowledge check", "Practising in the simulator", "Final assessment", "Certified"]
 
 

@@ -322,7 +322,7 @@ def test_most_missed_questions_surface_for_the_supervisor(client, clock):
 
 def test_csv_export_is_safe_to_open_in_a_spreadsheet(client, clock):
     with SessionLocal() as db:
-        u = db.query(User).filter(User.username == "processor.demo").one()
+        u = db.query(User).filter(User.username == "trainee.demo").one()
         original = u.display_name
         u.display_name = "=HYPERLINK(\"http://x\")"
         db.commit()
@@ -331,7 +331,7 @@ def test_csv_export_is_safe_to_open_in_a_spreadsheet(client, clock):
         assert "'=HYPERLINK" in body and "\n=HYPERLINK" not in body
     finally:
         with SessionLocal() as db:
-            db.query(User).filter(User.username == "processor.demo").one().display_name = original
+            db.query(User).filter(User.username == "trainee.demo").one().display_name = original
             db.commit()
 
 

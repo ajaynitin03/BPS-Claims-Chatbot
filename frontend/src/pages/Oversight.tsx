@@ -11,7 +11,7 @@ export default function Oversight() {
   const [tab, setTab] = useState<"team" | "academy">("team");
   return (
     <>
-      <PageHead title="Team" subtitle="How trainees are doing, where they struggle, and what the Knowledge Center is missing." />
+      <PageHead title="Team" subtitle="How trainees are doing and where they struggle." />
       <div className="segmented" role="tablist" aria-label="Team views" style={{ marginBottom: 20 }}>
         <button role="tab" aria-selected={tab === "team"} className={tab === "team" ? "on" : ""} onClick={() => setTab("team")}>Simulator</button>
         <button role="tab" aria-selected={tab === "academy"} className={tab === "academy" ? "on" : ""} onClick={() => setTab("academy")}>Academy</button>

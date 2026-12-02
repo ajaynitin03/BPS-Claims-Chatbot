@@ -38,7 +38,7 @@ export default function SignIn({ onSignedIn }: { onSignedIn: (user: any) => void
         {options?.quick_login && (
           <section>
             <ul className="accounts">
-              {options.accounts.map((a: any) => (
+              {options.accounts.filter((a: any) => ["trainee", "supervisor", "admin"].includes(a.role)).map((a: any) => (
                 <li key={a.username}>
                   <button disabled={!!busy} onClick={() => enter("/auth/quick-login", { username: a.username }, a.username)}>
                     <span className="initial" aria-hidden>{a.display_name[0]}</span>
