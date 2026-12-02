@@ -94,7 +94,7 @@ def test_gemini_reply_streams_keeps_history_and_drops_bad_citations(client, gemi
 def test_failure_falls_back_offline_and_says_why(client, gemini):
     gemini.pieces = (ProviderError("Gemini request failed after retries."),)
     h = headers("underwriter.demo")
-    reply = ask(client, h, new_chat(client, h), "What needs attention today?")
+    reply = ask(client, h, new_chat(client, h), "What do I do if the Member Number does not match?")
     assert reply["provider"] == "local" and "offline answer" in reply["notice"] and reply["content"]
 
 
@@ -116,7 +116,7 @@ def test_stop_keeps_the_partial_reply(client, gemini):
 
     stopper = threading.Thread(target=press_stop)
     stopper.start()
-    reply = ask(client, h, chat, "write something long")
+    reply = ask(client, h, chat, "write a long email to the member about the renewal")
     stopper.join()
     assert reply["status"] == "stopped" and reply["content"] == "First part. "
 
@@ -127,9 +127,9 @@ def test_edit_resend_and_regenerate_replace_later_messages(client):
     first = ask(client, h, chat, "hello")
     ask(client, h, chat, "thanks")
     user_id = first["events"][0][1]["user_message"]["id"]
-    ask(client, h, chat, "What needs attention today?", edit_message_id=user_id)
+    ask(client, h, chat, "What do I do if the Member Number does not match?", edit_message_id=user_id)
     messages = client.get(f"/api/chat/conversations/{chat}", headers=h).json()["messages"]
-    assert [m["role"] for m in messages] == ["user", "assistant"] and "attention" in messages[0]["content"]
+    assert [m["role"] for m in messages] == ["user", "assistant"] and "Member Number" in messages[0]["content"]
     client.patch(f"/api/chat/messages/{messages[1]['id']}", json={"feedback": "up"}, headers=h)
     r = client.post(f"/api/chat/conversations/{chat}/regenerate", headers=h)
     assert events(r)[-1][0] == "done"

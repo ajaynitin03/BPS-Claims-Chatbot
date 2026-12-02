@@ -20,21 +20,48 @@ steps:
   - step: 1
     screens: ["1"]
     text: Open EWL.
+    asked_as:
+      - "how do I open EWL"
+      - "where do I start the renewal work"
+      - "how to log in to EWL"
   - step: 2
     screens: ["1"]
     text: Open the Process Worklist.
+    asked_as:
+      - "how do I open the process worklist"
+      - "where do I find my work items"
+      - "how do I load the worklist"
   - step: 3
     screens: ["1", "2"]
     text: Review the displayed worklist and select the assigned work item.
+    asked_as:
+      - "how do I pick a work item"
+      - "which work item should I select"
+      - "how do I select an assigned work item"
   - step: 4
     screens: ["2", "3"]
     text: Open the supporting document associated with the work item and review all details required to complete the renewal request.
+    asked_as:
+      - "how do I open the supporting document"
+      - "where is the document attached to the work item"
+      - "how do I read the request document"
   - step: 5
     screens: ["2", "4", "5"]
     text: Open the member account.
+    asked_as:
+      - "how do I open a member account"
+      - "how to open the member account"
+      - "how do I get to the member account"
+      - "how do I open Conversant"
+      - "where do I click to open the member account"
+      - "how do I find the member in Conversant"
   - step: 6
     screens: ["5"]
     text: Compare the Member Number in the supporting document against the Member Number displayed in the member account to ensure the correct account has been accessed.
+    asked_as:
+      - "how do I check the member number"
+      - "how do I confirm I opened the right account"
+      - "how do I compare the member number"
   - step: 7
     screens: ["5"]
     branches:
@@ -44,9 +71,16 @@ steps:
         continue_to: 8
       - if: Member Number matches
         then: []
+    asked_as:
+      - "what if the member number does not match"
+      - "what do I do if the member number is different"
+      - "member number mismatch"
   - step: 8
     screens: ["5"]
     text: Review the member account and verify whether an active VPP policy exists that is eligible for renewal.
+    asked_as:
+      - "how do I check for an active VPP policy"
+      - "how do I know if the policy is eligible for renewal"
   - step: 9
     screens: ["5"]
     branches:
@@ -58,15 +92,29 @@ steps:
         continue_to: 10
       - if: Active policy exists
         then: []
+    asked_as:
+      - "what if there is no active policy"
+      - "what do I do when no active policy exists"
   - step: 10
     screens: ["4"]
     text: Access the member account through the Internal channel to initiate the renewal process.
+    asked_as:
+      - "which channel do I choose in Conversant"
+      - "what is the Internal channel"
+      - "why do I select Internal"
   - step: 12
     screens: ["5", "6"]
     text: Select the VPP policy and click Renew.
+    asked_as:
+      - "how do I start the renewal"
+      - "where is the Renew button"
+      - "how do I select the VPP policy and renew"
   - step: 13
     screens: ["7"]
     text: Compare the policy address with the physical address.
+    asked_as:
+      - "how do I check the address"
+      - "how do I compare the policy address with the physical address"
   - step: 14
     screens: ["7"]
     branches:
@@ -78,9 +126,15 @@ steps:
         continue_to: 15
       - if: Policy address matches with physical address
         then: []
+    asked_as:
+      - "what if the address does not match"
+      - "when do I send the Reach Us Out letter"
   - step: 15
     screens: ["7", "8", "9", "9b", "10", "11", "12"]
     text: Review and update all required Rating Factors based on the information available in the member account and supporting documentation. Ensure all fields are accurately populated before proceeding.
+    asked_as:
+      - "how do I update rating factors"
+      - "what are rating factors"
   - step: 16
     screens: ["13"]
     text: Complete the renewal transaction up to the submission stage and monitor the system for any processing errors or interruptions.
@@ -92,15 +146,28 @@ steps:
         continue_to: 17
       - if: Renewal process goes through without any system errors
         then: []
+    asked_as:
+      - "what if the renewal shows a system error"
+      - "when do I raise an IT ticket"
+      - "how long do I pend the work item"
   - step: 17
     screens: ["13", "14"]
     text: Click Submit to finalize and process the renewal transaction. Verify that the policy status reflects a successful renewal.
+    asked_as:
+      - "how do I submit the renewal"
+      - "how do I finish the renewal"
   - step: 18
     screens: ["14", "15", "16", "17", "18"]
     text: 'Update ODOC with all actions performed during processing. ODOC comment: "Renewal completed successfully for Policy #XXXXX. Rating factors updated, renewal submitted, and work item completed."'
+    asked_as:
+      - "what do I write in ODOC"
+      - "what is the ODOC comment for a completed renewal"
   - step: 21
     screens: ["18", "19"]
     text: Complete and close the work item in the Process Worklist application.
+    asked_as:
+      - "how do I close the work item"
+      - "how do I complete the work item"
 
 # `screens:` on a step says where in the systems that step is done. The assistant uses it to tell people where to look
 # (for example "EWL, work item details page"). Screen numbers are never shown to people.

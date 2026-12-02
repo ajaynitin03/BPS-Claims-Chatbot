@@ -119,6 +119,9 @@ def parse_kc(raw: str, path: str = "") -> KC:
                 raise KCError(f"step {no} has a branch without an 'if'")
             if not isinstance(b.get("then", []), list):
                 raise KCError(f"step {no}: 'then' must be a list")
+        asked = s.get("asked_as", [])
+        if not isinstance(asked, list) or not all(isinstance(a, str) and a.strip() for a in asked):
+            raise KCError(f"step {no}: 'asked_as' must be a list of questions")
         by_no[no] = s
     screen_ids = set()
     for sc in data.get("screens") or []:
@@ -223,9 +226,23 @@ def _hit(k: KC, score: float, snippet: str) -> dict:
 
 # ---- chunks for the assistant's knowledge base -----------------------------------------------------------
 
+def step_locations(kc: KC, step: dict) -> list[dict]:
+    return _locations(kc, step)
+
+
 def _locations(kc: KC, step: dict) -> list[dict]:
     by_id = {sc["id"]: sc for sc in kc.screens}
     return [by_id[str(i)] for i in step.get("screens", []) if str(i) in by_id]
+
+
+def step_where(kc: KC, step: dict) -> str:
+    """" Where to do it: in EWL, work item details page (on-screen instruction)." or "" when no place is linked."""
+    places = _locations(kc, step)
+    if not places:
+        return ""
+    return " Where to do it: " + "; ".join(
+        f"in {where(p)}" + (" (" + "; ".join(c.rstrip(".") for c in p["callouts"]) + ")" if p["callouts"] else "")
+        for p in places) + "."
 
 
 def chunks(kc: KC) -> list[tuple[str, str]]:
@@ -240,13 +257,41 @@ def chunks(kc: KC) -> list[tuple[str, str]]:
                         f"The article has steps {kc.numbers()[0]} to {kc.numbers()[-1]}.")]
     for s in kc.steps:
         text = f"{kc.kc_id} Step {s['step']}: {render_step(s)}"
-        places = _locations(kc, s)
-        if places:
-            text += " Where to do it: " + "; ".join(
-                f"in {where(p)}" + (" (" + "; ".join(c.rstrip(".") for c in p["callouts"]) + ")" if p["callouts"] else "") for p in places) + "."
+        text += step_where(kc, s)
+        if s.get("asked_as"):
+            text += " People ask: " + "; ".join(a.strip().rstrip("?") for a in s["asked_as"]) + "."
         out.append((f"Step {s['step']}", text))
     for sc in kc.screens:
         if sc["callouts"]:
             out.append((f"{sc['system']}: {sc['page']} page",
                         f"{kc.kc_id} In {where(sc)}. On-screen instruction: " + "; ".join(c.rstrip(".") for c in sc["callouts"]) + "."))
     return out
+
+
+# ---- questions an SME has said a step answers --------------------------------------------------------------
+
+def match_asked(query: str, only: set[str] | None = None, threshold: float = 0.6) -> list[tuple[KC, int, float]]:
+    """Steps whose `asked_as` wording is close to the question, best first.
+
+    "how do you open a member account" is the same question as "how do I open the member account", so it goes to
+    Step 5 whatever else the word search finds. Only approved KCs are looked at.
+    """
+    q = {_stem(t) for t in _tokens(query)}
+    if not q:
+        return []
+    found: list[tuple[KC, int, float]] = []
+    for kc in library().values():
+        if kc.placeholder or kc.status != "approved" or (only is not None and kc.kc_id not in only):
+            continue
+        for step in kc.steps:
+            best = 0.0
+            for phrase in step.get("asked_as", []):
+                a = {_stem(t) for t in _tokens(phrase)}
+                if a:
+                    score = len(q & a) / len(q | a)
+                    if len(a) >= 3 and a <= q:  # every word of the SME's phrasing is in the question, plus extra detail
+                        score = max(score, 0.7)
+                    best = max(best, score)
+            if best >= threshold:
+                found.append((kc, step["step"], best))
+    return sorted(found, key=lambda f: (-f[2], f[1]))

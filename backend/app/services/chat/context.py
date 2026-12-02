@@ -87,8 +87,9 @@ def _add_step(ctx: Context, kc: kclib.KC, number: int) -> bool:
     step = kc.step(number)
     if step is None:
         return False
-    ctx.add("kc", f"{kc.kc_id} {kc.title}", f"Step {number}", f"Step {number}: {kclib.render_step(step)}",
-            kc_id=kc.kc_id, version=kc.version, step=number, link="/knowledge")
+    ctx.add("kc", f"{kc.kc_id} {kc.title}", f"Step {number}", f"Step {number}: {kclib.render_step(step)}{kclib.step_where(kc, step)}",
+            kc_id=kc.kc_id, version=kc.version, step=number, link="/knowledge", instruction=kclib.render_step(step),
+            places=[{"where": kclib.where(p), "callouts": p["callouts"]} for p in kclib.step_locations(kc, step)])
     return True
 
 
@@ -101,10 +102,14 @@ def _add_knowledge_chunks(db: Session, ctx: Context, history: list[ChatMessage],
     chunks = FTSRetriever(settings.index_path).search(db, query[:500], doc_types=["kc"],
                                                       top_k=settings.retrieval_top_k, gate=gate)
     used, seen = 0, set()
+    have = {(s.get("kc_id"), s.get("step")) for s in ctx.sources if s.get("step")}
     for c in chunks:
         if c.chunk_id in seen:
             continue
         seen.add(c.chunk_id)
+        step_no = re.match(r"Step (\d+)$", c.heading)
+        if step_no and (c.doc_id, int(step_no.group(1))) in have:
+            continue
         body = section_text(db, c)
         if used and used + len(body) > settings.retrieval_max_context_chars:
             break
@@ -154,6 +159,10 @@ def build_context(db: Session, conversation: Conversation, history: list[ChatMes
             ctx.lookups.append(f"{kc.kc_id} step{'s' if len(shown) > 1 else ''} {', '.join(map(str, shown))}")
     _add_attachments(db, ctx, conversation, history, message)
     if text and not any(s["kind"] == "kc" for s in ctx.sources):
+        # a question an SME has said a step answers goes to that step first (see KC `asked_as`)
+        asked = [(m, n) for m, n, _ in kclib.match_asked(text, set(served))[:2] if _add_step(ctx, m, n)]
+        if asked:
+            ctx.lookups.append(f"{asked[0][0].kc_id} step{'s' if len(asked) > 1 else ''} {', '.join(str(n) for _, n in asked)}")
         _add_knowledge_chunks(db, ctx, history, text, gate)
         if any(s["kind"] == "kc" for s in ctx.sources):
             ctx.lookups.append("the Knowledge Center articles")
