@@ -70,6 +70,13 @@ export default function Academy() {
                 <div className="row"><Link className="button primary" to="/academy/certificate" aria-disabled={!me.certificate} onClick={(e) => { if (!me.certificate) e.preventDefault(); }}>View certificate</Link></div>
               </section>
             </div>
+            {me.course.story && (
+              <section className="panel acard story-film">
+                <header><h2>{me.course.story.title}</h2><Tag>Optional · {mmss(me.course.story.duration_seconds)}</Tag></header>
+                <p>{me.course.story.summary}</p>
+                <video controls preload="none" poster="/api/academy/story/poster" src="/api/academy/story" aria-label={me.course.story.title} />
+              </section>
+            )}
             <p className="fine" style={{ marginTop: 16 }}><button className="linklike" onClick={reload}>Refresh</button> The KC article this course teaches is {me.course.kc_id}. <Link to="/knowledge">Open it in the Knowledge Center</Link>.</p>
           </>
         )}

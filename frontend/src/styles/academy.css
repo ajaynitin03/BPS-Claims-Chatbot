@@ -114,3 +114,5 @@ a.button.primary:hover { background: var(--navy-2); border-color: var(--brass); 
 .side-panel .segmented button { flex: 1; padding: 0 8px; min-height: 36px; white-space: nowrap; }
 .side-panel > * { flex-shrink: 0; }
 .side-panel > .chapters, .side-panel > .transcript, .side-panel > .kc-now { flex-shrink: 1; }
+.story-film { margin-top: 16px; }
+.story-film video { width: 100%; max-width: 720px; aspect-ratio: 16 / 9; background: #0b1220; border-radius: var(--radius); }

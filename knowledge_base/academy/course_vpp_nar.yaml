@@ -32,6 +32,12 @@ video:
     - {start: 536, title: "Recap: 14 steps, 3 exit paths",         stage: Recap,          kc_steps: []}
     - {start: 580, title: "Knowledge check in the video",           stage: Recap,          kc_steps: []}
     - {start: 680, title: "You are ready",                          stage: Recap,          kc_steps: []}
+story:                              # optional, not required for the certificate
+  file: story_eleanor.mp4
+  poster: story_eleanor_poster.jpg
+  title: "Why this work matters: Eleanor"
+  summary: "A widow, a house fire and a letter that has to find her. The same address check you are about to learn."
+  duration_seconds: 84
 practice:
   # simulator scenarios that must be finished (at or above the pass mark, in Test mode) before the final assessment
   required: [clean_renewal, address_mismatch, system_error]

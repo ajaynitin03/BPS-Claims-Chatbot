@@ -346,3 +346,13 @@ def test_video_and_poster_are_served_with_range_support(client):
 def test_transcript_is_available(client):
     cues = client.get(f"{API}/transcript", headers=headers("trainee.demo")).json()["cues"]
     assert len(cues) > 100 and "Non-Automatic Renewal" in cues[0]["text"]
+
+
+def test_the_story_film_is_optional_and_served_to_signed_in_people(client):
+    h = headers("trainee.demo")
+    me = client.get(f"{API}/me", headers=h).json()
+    assert me["course"]["story"]["title"] and me["course"]["story"]["duration_seconds"] > 0
+    assert "file" not in me["course"]["story"]
+    assert client.get(f"{API}/story", headers=h).headers["content-type"] == "video/mp4"
+    assert client.get(f"{API}/story/poster", headers=h).status_code == 200
+    assert client.get(f"{API}/story").status_code == 401
