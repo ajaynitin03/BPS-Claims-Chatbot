@@ -2,7 +2,7 @@
 
 /* learning path */
 .path { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-.stage { font: 600 12px/1.5 var(--font); padding: 1px 9px; border-radius: 20px; border: 1px solid var(--line-strong); color: var(--text-3); background: var(--surface); white-space: nowrap; }
+.stage-pill, .stage { font: 600 12px/1.5 var(--font); padding: 1px 9px; border-radius: 20px; border: 1px solid var(--line-strong); color: var(--text-3); background: var(--surface); white-space: nowrap; }
 .stage.tried { color: var(--warn); border-color: #e3c987; background: var(--warn-wash); }
 .stage.done { color: var(--ok); border-color: #a9d1b8; background: var(--ok-wash); }
 .stage.next { box-shadow: 0 0 0 2px var(--brass-soft); }

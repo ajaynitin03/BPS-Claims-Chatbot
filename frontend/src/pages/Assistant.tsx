@@ -260,7 +260,7 @@ export default function Assistant({ user }: { user: any }) {
       </aside>
       <div className="scrim" onClick={() => setDrawer(false)} />
 
-      <main className={`stage${dragging ? " dragging" : ""}`} onDrop={onDrop}
+      <main className={`chat-stage${dragging ? " dragging" : ""}`} onDrop={onDrop}
         onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}>
         <header className="top">
