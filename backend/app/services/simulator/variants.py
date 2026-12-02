@@ -88,8 +88,10 @@ def _lookalike_rows(rows: list[dict], member: str, case_no: str, rng: random.Ran
     return out
 
 
-def apply(data: dict, seed: int) -> dict:
-    """`data` is a scenario's merged public/hidden data. Returns a new copy with this seed's values."""
+def apply(data: dict, seed: int, keep_member: bool = False) -> dict:
+    """`data` is a scenario's merged public/hidden data. Returns a new copy with this seed's values.
+
+    keep_member keeps the member's name, age and years with us: a story is about one particular person."""
     if not seed:
         return data
     rng = random.Random(seed)
@@ -116,7 +118,8 @@ def apply(data: dict, seed: int) -> dict:
         if str(physical["zip"]) != zip_code:
             mapping[str(physical["zip"])] = _digits(rng, 5)
 
-    mapping[str(public["member"]["name"])] = rng.choice(NAMES)
+    if not keep_member:
+        mapping[str(public["member"]["name"])] = rng.choice(NAMES)
     mapping[str(public["document"]["policy_no"])] = f"{rng.randint(10, 99)}{rng.choice('ABCDEFGHJKLMNPRSTUVWXYZ')}"
     ticket = hidden.get("ticket", {}).get("ticket_no")
     if ticket:
@@ -137,8 +140,9 @@ def apply(data: dict, seed: int) -> dict:
                      "modified_protection_class": str(rng.randint(1, 9))}
     public["document"]["other_details"] = {"home_exterior_construction": rng.choice(CONSTRUCTION),
                                            "no_of_families": str(rng.choice([1, 1, 1, 2, 3]))}
-    public["member"]["age"] = rng.randint(24, 78)
-    public["member"]["partnership_years"] = rng.randint(1, 25)
+    if not keep_member:
+        public["member"]["age"] = rng.randint(24, 78)
+        public["member"]["partnership_years"] = rng.randint(1, 25)
     if "rescan" in hidden:
         hidden["rescan"]["document_member_no"] = new_member
     public["worklist"]["rows"] = _lookalike_rows(public["worklist"]["rows"], new_member, new_case, rng)

@@ -11,7 +11,8 @@ from difflib import SequenceMatcher
 from app.services.kc.library import KC
 from app.services.simulator.config import Item, Scenario
 
-NEUTRAL_PREFIXES = ("nav.", "kc.")  # moving around and reading the KC are never marked right or wrong
+NEUTRAL_PREFIXES = ("nav.", "kc.", "story.")  # moving around, reading the KC and answering a story moment are never marked right or wrong
+MOMENT_ACTION = "story.moment"
 
 
 # ---- comparing what was entered with what is expected ---------------------------------------------------
@@ -79,6 +80,7 @@ class State:
     wrong_actions: int = 0
     kc_lookups: int = 0
     done: bool = False
+    moments: dict[str, str] = field(default_factory=dict)  # moment id -> the choice id picked
 
 
 @dataclass
@@ -115,11 +117,64 @@ def _next_unresolved(scenario: Scenario, state: State) -> Item | None:
     return next((i for i in scenario.items if i.id not in state.resolved), None)
 
 
+def pending_moment(scenario: Scenario, state: State) -> dict | None:
+    """The first story moment whose step is done and that has not been answered yet."""
+    for m in (scenario.story or {}).get("moments", []):
+        if m["after"] in state.resolved and m["id"] not in state.moments:
+            return scenario.moment_public(m["id"])
+    return None
+
+
+def moment_error(scenario: Scenario, state: State, value: dict | None) -> str | None:
+    """Why an answer to a moment cannot be accepted, or None. The first answer stands."""
+    value = value or {}
+    m = next((x for x in (scenario.story or {}).get("moments", []) if x["id"] == value.get("moment")), None)
+    if m is None:
+        return "That moment is not part of this case."
+    if m["after"] not in state.resolved:
+        return "That moment has not happened yet."
+    if m["id"] in state.moments:
+        return "That moment was already answered."
+    if value.get("choice") not in [c["id"] for c in m["choices"]]:
+        return "That is not one of the choices."
+    return None
+
+
+def moment_feedback(scenario: Scenario, moment_id: str, choice_id: str) -> dict:
+    m = next(x for x in scenario.story["moments"] if x["id"] == moment_id)
+    c = next(x for x in m["choices"] if x["id"] == choice_id)
+    best = next(x for x in m["choices"] if x["care"] == max(y["care"] for y in m["choices"]))
+    return {"care": c["care"], "max": best["care"], "why": c["why"], "best": best["text"] if c["care"] < best["care"] else None}
+
+
+def care_result(scenario: Scenario, state: State) -> dict | None:
+    """How the trainee handled the human side of the case. Reported on its own: it never changes the pass or fail."""
+    story = scenario.story
+    if not story:
+        return None
+    rows, got, top = [], 0, 0
+    for m in story["moments"]:
+        best = max(c["care"] for c in m["choices"])
+        picked = next((c for c in m["choices"] if c["id"] == state.moments.get(m["id"])), None)
+        got += picked["care"] if picked else 0
+        top += best
+        rows.append({"id": m["id"], "prompt": m["prompt"], "answered": picked is not None,
+                     "chosen": picked["text"] if picked else None, "care": picked["care"] if picked else 0, "max": best,
+                     "why": picked["why"] if picked else "This moment was not answered.",
+                     "best": next(c["text"] for c in m["choices"] if c["care"] == best)})
+    pct = round(100 * got / top) if top else 0
+    label = "Steady and kind" if pct >= 85 else "Good, with room to be warmer" if pct >= 55 else "Needs another look"
+    return {"score": pct, "label": label, "moments": rows, "who": story["who"], "headline": story["headline"],
+            "purpose": story["purpose"], "closing": story.get("closing", "")}
+
+
 def apply_action(scenario: Scenario, state: State, action: str, value: dict | None) -> Outcome:
     effect = effect_for(scenario, action, value)
     if action.startswith(NEUTRAL_PREFIXES):
         if action.startswith("kc."):
             state.kc_lookups += 1
+        elif action == MOMENT_ACTION and moment_error(scenario, state, value) is None:
+            state.moments[str(value["moment"])] = str(value["choice"])
         return Outcome("info", effect=effect, next_item=_next_unresolved(scenario, state))
     by_action = {i.action: i for i in scenario.items}
     item = by_action.get(action)
@@ -182,7 +237,8 @@ def grade(scenario: Scenario, state: State, kc: KC | None = None) -> dict:
     score = max(0, round(100 * earned / total - penalty)) if total else 0
     pass_mark = cfg.get("pass_mark", 80)
     fails_on_critical = cfg.get("critical_steps_fail_run", True) and bool(critical_failed)
-    return {"score": score, "pass_mark": pass_mark, "passed": score >= pass_mark and not fails_on_critical,
+    care = care_result(scenario, state)
+    return {"care": care, "score": score, "pass_mark": pass_mark, "passed": score >= pass_mark and not fails_on_critical,
             "failed_on_critical": fails_on_critical, "critical_failed": critical_failed, "critical_weak": critical_weak,
             "wrong_actions": state.wrong_actions, "penalty": penalty, "earned": round(earned, 2), "total": total,
             "kc_lookups": state.kc_lookups, "items": rows, "completed": state.done}

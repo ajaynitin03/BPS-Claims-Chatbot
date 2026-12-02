@@ -145,7 +145,7 @@ def test_only_trainees_and_reviewers_can_use_the_simulator(client):
         assert client.get("/api/kc/search?q=renewal", headers=h).status_code == 200  # the KC is for everyone
     h = headers("trainee.demo")
     listed = client.get("/api/sim/scenarios", headers=h).json()
-    assert len(listed["scenarios"]) == 7 and listed["modes"] == ["guided", "practice", "test"]
+    assert len(listed["scenarios"]) == 10 and listed["modes"] == ["guided", "practice", "test"]
 
 
 def test_the_answer_key_is_never_sent_to_the_browser(client):
@@ -345,7 +345,7 @@ def test_learning_path_moves_from_guided_to_practice_to_test(client):
     after = client.get("/api/sim/progress", headers=h).json()
     row = next(p for p in after["scenarios"] if p["scenario_id"] == "no_active_policy")
     assert row["stages"]["guided"]["passed"] and row["next"] in ("practice", "test", None)  # never back to guided
-    assert after["total"] == 7 and after["ready"] is False
+    assert after["total"] == 10 and after["ready"] is False
     assert before["no_active_policy"]["stages"]["guided"]["attempts"] <= row["stages"]["guided"]["attempts"] - 1
 
 

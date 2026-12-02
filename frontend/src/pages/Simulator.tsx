@@ -4,8 +4,10 @@ import { api, useAction, useApi } from "../api";
 import Confluence from "../sim/Confluence";
 import Ewl from "../sim/Ewl";
 import Drills from "../components/Drills";
+import { CareSection, StoryBriefing, StoryMoment } from "../components/StoryOverlay";
 import { CountUp, ErrorNote, PageHead, parseTime, State, Tag, Tone, useAppContext, when } from "../components/ui";
 import "../styles/simulator.css";
+import "../styles/story.css";
 
 const MODES: [string, string, string][] = [
   ["guided", "Guided", "On-screen instructions from the KC and an explanation of every mistake."],
@@ -86,7 +88,7 @@ export default function Simulator() {
                 const p = path[s.id];
                 return (
                   <tr key={s.id}>
-                    <td><b>{s.title}</b> <span className="small muted">· {s.difficulty}</span><div className="small muted">{s.description}</div></td>
+                    <td><b>{s.title}</b> <span className="small muted">· {s.difficulty}</span>{s.story && <span className="story-tagline">A real person · {s.story.who}</span>}<div className="small muted">{s.description}</div></td>
                     <td className="hide-sm">{p && <><Path p={{ ...p, title: s.title }} />{p.next && <div className="tiny-text muted">Next: {p.next}</div>}</>}</td>
                     <td className="nowrap hide-sm mono">{s.target_minutes ? `${s.target_minutes} min` : "—"}</td>
                     <td className="right"><button className="primary" disabled={!!action.busy} onClick={() => start(s.id)}>{action.busy === s.id ? "Starting…" : "Start"}</button></td>
@@ -144,23 +146,49 @@ export function SimRun() {
   const [progress, setProgress] = useState<any>(null);
   const [next, setNext] = useState<any>(null);
   const [wide, setWide] = useState(false);
+  const [briefing, setBriefing] = useState(false);
+  const [moment, setMoment] = useState<any>(null);
+  const [momentReply, setMomentReply] = useState<any>(null);
+  const [afterMoment, setAfterMoment] = useState<any>(null);
+  const [answering, setAnswering] = useState(false);
 
   useEffect(() => {
     api(`/sim/sessions/${ref}`).then((s) => {
       if (s.status === "finished") navigate(`/simulator/${ref}/result`, { replace: true });
-      setSession(s); setProgress(s.progress ?? null);
+      setSession(s); setProgress(s.progress ?? null); setMoment(s.pending_moment ?? null);
+      if (s.story) {
+        let seen = false;
+        try { seen = sessionStorage.getItem(`briefed:${ref}`) === "1"; } catch { /* storage may be unavailable */ }
+        if (!seen) setBriefing(true);
+      }
     }).catch((e) => setError(e.message));
   }, [ref, navigate]);
+
+  function closeBriefing() {
+    setBriefing(false);
+    try { sessionStorage.setItem(`briefed:${ref}`, "1"); } catch { /* storage may be unavailable */ }
+  }
 
   const send = useCallback(async (action: string, value?: any) => {
     try {
       const r = await api(`/sim/sessions/${ref}/actions`, { method: "POST", json: { action, value: value ?? null } });
-      if (!action.startsWith("kc.") && !action.startsWith("nav.")) { setFeedback(r.feedback ?? null); setNext(r.next ?? null); }
+      if (!action.startsWith("kc.") && !action.startsWith("nav.") && !action.startsWith("story.")) { setFeedback(r.feedback ?? null); setNext(r.next ?? null); }
       if (r.progress) setProgress(r.progress);
+      if (r.pending_moment && action !== "story.moment") setMoment(r.pending_moment);
       if (r.completed) navigate(`/simulator/${ref}/result`);
       return r;
     } catch (e) { setError((e as Error).message); return null; }
   }, [ref, navigate]);
+
+  async function chooseMoment(choice: string) {
+    setAnswering(true);
+    const r = await send("story.moment", { moment: moment.id, choice });
+    setAnswering(false);
+    if (!r) return;
+    if (r.moment_feedback) { setMomentReply(r.moment_feedback); setAfterMoment(r.pending_moment ?? null); }
+    else setMoment(r.pending_moment ?? null);
+  }
+  function continueAfterMoment() { setMomentReply(null); setMoment(afterMoment); setAfterMoment(null); }
 
   async function finish() {
     if (!window.confirm("Finish now? Anything you have not done will be marked as missed.")) return;
@@ -180,6 +208,7 @@ export function SimRun() {
         <Timer since={session.started_at} target={session.scenario.target_minutes ?? 0} />
         {progress && <span className="small muted">{progress.done} of {progress.total} checks reached</span>}
         <span className="grow" />
+        {session.story && <button onClick={() => setBriefing(true)}>Case note</button>}
         {session.assistant_allowed
           ? <a href="/assistant" target="_blank" rel="noreferrer" className="small">Open the assistant</a>
           : <span className="small muted" title="The assistant is switched off until you finish this test.">Assistant is off during a test</span>}
@@ -195,6 +224,8 @@ export function SimRun() {
         </div>
       )}
       {mode === "guided" && next && !feedback?.kc && <div className="sim-next small">Next: {next.label} <span className="muted">(KC step {next.kc.map((k: any) => k.step).join(", ")})</span></div>}
+      {briefing && session.story && <StoryBriefing story={session.story} onClose={closeBriefing} />}
+      {!briefing && moment && <StoryMoment moment={moment} feedback={momentReply} busy={answering} onChoose={chooseMoment} onContinue={continueAfterMoment} />}
       <div className={`sim-split ${wide ? "wide" : ""}`}>
         <Ewl data={session.public} me={user.display_name} callouts={session.callouts} send={send} locked={false} />
         {!wide && <Confluence onLog={(a, v) => { void send(a, v); }} />}
@@ -248,6 +279,7 @@ export function SimResult() {
                 <p className="small muted">{r.wrong_actions} action{r.wrong_actions === 1 ? "" : "s"} outside the process{r.penalty ? ` (−${r.penalty} points)` : ""} · {r.kc_lookups} KC lookup{r.kc_lookups === 1 ? "" : "s"} · {Math.max(1, Math.round(r.duration_seconds / 60))} min{r.target_minutes ? (r.duration_seconds > r.target_minutes * 60 ? ` (target ${r.target_minutes}: over by ${Math.round(r.duration_seconds / 60 - r.target_minutes)})` : ` (target ${r.target_minutes}: within it)`) : ""}{r.kc_version ? ` · KC version ${r.kc_version}` : ""}</p>
               </div>
             </section>
+            {r.care && <CareSection care={r.care} />}
             <section className="panel flush">
               <header className="pad"><h2>Step by step</h2><span className="small muted">Select a row to see the KC wording</span></header>
               <div className="table-wrap" tabIndex={0}><table>

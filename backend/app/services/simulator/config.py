@@ -52,10 +52,29 @@ class Scenario:
     scoring: dict
     assumptions: tuple[str, ...]
     target_minutes: int = 0
+    story: dict | None = None
 
     def card(self) -> dict:
-        return {"id": self.id, "title": self.title, "difficulty": self.difficulty, "description": self.description,
+        card = {"id": self.id, "title": self.title, "difficulty": self.difficulty, "description": self.description,
                 "process": self.process, "kc_id": self.kc_id, "target_minutes": self.target_minutes}
+        if self.story:
+            card["story"] = {"who": self.story["who"], "headline": self.story["headline"]}
+        return card
+
+    def story_public(self) -> dict | None:
+        """What the trainee may see of the story before the result: who, the briefing, the case note. Never the scores."""
+        if not self.story:
+            return None
+        s = self.story
+        return {"who": s["who"], "headline": s["headline"], "briefing": list(s["briefing"]),
+                "case_note": s.get("case_note", ""), "moments": len(s["moments"])}
+
+    def moment_public(self, moment_id: str) -> dict | None:
+        m = next((x for x in (self.story or {}).get("moments", []) if x["id"] == moment_id), None)
+        if m is None:
+            return None
+        return {"id": m["id"], "speaker": m.get("speaker", ""), "prompt": m["prompt"],
+                "choices": [{"id": c["id"], "text": c["text"]} for c in m["choices"]]}
 
 
 def deep_merge(base: dict, extra: dict) -> dict:
@@ -88,11 +107,43 @@ def resolve(value, root: dict):  # noqa: ANN001, ANN201
     return value
 
 
+STORY_ASSUMPTION = ("The people, the moments and the wording of what to say to a member in this story are written by the "
+                    "product team to build empathy. They are not part of the KC. The client's training and quality team "
+                    "should review them before use.")
+MAX_CARE = 2
+
+
+def _story(sc: dict, item_ids: list[str]) -> dict | None:
+    """Checks the optional story block of a scenario. The care scores stay on the server."""
+    story = sc.get("story")
+    if not story:
+        return None
+    for key in ("who", "headline", "briefing", "purpose", "moments"):
+        if not story.get(key):
+            raise SimConfigError(f"scenario {sc['id']}: story needs {key}")
+    seen: set[str] = set()
+    for m in story["moments"]:
+        if m["id"] in seen:
+            raise SimConfigError(f"scenario {sc['id']}: duplicate moment {m['id']}")
+        seen.add(m["id"])
+        if m.get("after") not in item_ids[:-1]:
+            raise SimConfigError(f"scenario {sc['id']}: moment {m['id']} must come after a step that is not the last")
+        choices = m.get("choices") or []
+        cids = [c["id"] for c in choices]
+        if len(choices) < 3 or len(set(cids)) != len(cids):
+            raise SimConfigError(f"scenario {sc['id']}: moment {m['id']} needs at least 3 choices with unique ids")
+        if any(c.get("care") not in range(MAX_CARE + 1) or not c.get("why") for c in choices):
+            raise SimConfigError(f"scenario {sc['id']}: every choice needs care 0-{MAX_CARE} and a why")
+        if not any(c["care"] == MAX_CARE for c in choices):
+            raise SimConfigError(f"scenario {sc['id']}: moment {m['id']} has no best answer")
+    return story
+
+
 def build_one(raw: dict, sc: dict, seed: int = 0) -> Scenario:
     """One scenario from the answer key. Seed 0 keeps the data as written; any other seed gives this attempt its own."""
     segments = raw["segments"]
     scoring = raw.get("scoring", {})
-    data = variants.apply(deep_merge(raw["base"], sc.get("overrides") or {}), seed)
+    data = variants.apply(deep_merge(raw["base"], sc.get("overrides") or {}), seed, keep_member=bool(sc.get("story")))
     public, hidden = data.get("public", {}), data.get("hidden", {})
     root = {"public": public, "hidden": hidden}
     items: list[Item] = []
@@ -110,11 +161,13 @@ def build_one(raw: dict, sc: dict, seed: int = 0) -> Scenario:
         raise SimConfigError(f"scenario {sc['id']}: item ids and actions must each be unique")
     if not items[-1].ends_session:
         raise SimConfigError(f"scenario {sc['id']}: the last item must end the session")
+    story = _story(sc, ids)
     return Scenario(
         id=sc["id"], process=raw["process"], kc_id=raw["kc_id"], title=sc["title"],
         difficulty=sc.get("difficulty", "Basic"), description=sc.get("description", ""), items=tuple(items),
         public=public, hidden=hidden, effects=resolve(sc.get("effects") or {}, root), scoring=scoring,
-        assumptions=tuple(raw.get("assumptions", [])), target_minutes=int(sc.get("target_minutes", 0)))
+        assumptions=tuple(raw.get("assumptions", [])) + (STORY_ASSUMPTION,) if story else tuple(raw.get("assumptions", [])),
+        target_minutes=int(sc.get("target_minutes", 0)), story=story)
 
 
 def build(raw: dict) -> dict[str, Scenario]:

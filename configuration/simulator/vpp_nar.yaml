@@ -361,3 +361,129 @@ scenarios:
         addresses:
           physical: {line1: 88 Cedar Lane, city: Fairview, state: CA, country: US, zip: "55512"}
     path: [open_work_item, member_mismatch, policy_active, start_renewal, address_mismatch, odoc_open, odoc_address, close_work_item]
+
+  # ---- cases with a person behind them -------------------------------------------------------------------
+  # Same steps and same scoring as the plain cases above. The story adds moments where the trainee chooses how to treat
+  # the person. That is scored separately as "care" and never changes the pass or fail. The wording is written by the
+  # product team, not taken from the KC.
+  - id: eleanor_ring
+    target_minutes: 9
+    title: Eleanor's ring
+    difficulty: Intermediate
+    description: A widow staying with her daughter after a house fire. The policy address is the burned house. Send the letter, record it and close the work item.
+    overrides:
+      public:
+        member: {name: "Whitfield, Eleanor", age: 71, partnership_years: 34}
+        addresses:
+          physical: {line1: 88 Cedar Lane, city: Fairview, state: CA, country: US, zip: "55512"}
+    path: [open_work_item, member_matches, policy_active, start_renewal, address_mismatch, odoc_open, odoc_address, close_work_item]
+    story:
+      who: Eleanor Whitfield, 71
+      headline: A widow, a house fire and a ring
+      briefing:
+        - "Eleanor and her husband Robert insured their home with us for 34 years. Robert died in March."
+        - "Last month a kitchen fire damaged the house. She is staying with her daughter until it is repaired. Robert's wedding ring, which she kept in a dish by the kitchen window, did not survive."
+        - "Her renewal is now in your worklist. The address on the policy is the house. The address where she actually lives is different. The steps do not change for a sad story. How you carry them out is the part only you control."
+      case_note: "Spouse deceased in March. Kitchen fire last month, member staying with family. Please be patient. Member has called twice."
+      purpose: "A correct address check is how the letter reaches Eleanor where she actually is, instead of a house she cannot live in. Following the steps exactly is the kindest thing the process lets you do."
+      closing: "Eleanor will never know your name. She will know whether the letter found her."
+      moments:
+        - id: start
+          after: document_open
+          speaker: The work item note
+          prompt: "You open the supporting document. The note on the work item says her husband died in March and that a fire damaged the house last month. The renewal is due soon. How do you carry on?"
+          choices:
+            - {id: a, care: 2, text: "Follow the KC steps in order and check every value twice. She is relying on this being right.", why: "Care in this job mostly looks like accuracy. Checking twice protects her from a mistake she cannot absorb right now."}
+            - {id: b, care: 1, text: "Treat it like any other case. The note is not part of the process.", why: "The steps are the same, and you are right about that. The note is there so you remember a real person is waiting on the other end."}
+            - {id: c, care: 0, text: "Skip a check or two to get it off her plate quickly.", why: "Speed is not kindness. A skipped check can turn into a wrong letter at a painful time."}
+            - {id: d, care: 0, text: "Renew it anyway so she has one less thing to worry about.", why: "Renewing without the address check breaks the KC and could send the renewal to the wrong place. Kindness never bends the steps."}
+        - id: phone
+          after: letter
+          speaker: Eleanor, on the phone
+          prompt: "\"I'm at my daughter's. Is my policy cancelled? Robert's ring was in that house and I keep thinking about it.\" What do you say?"
+          choices:
+            - {id: a, care: 2, text: "I'm so sorry about Robert and about the fire. I can't see anything about the ring on this screen, so I won't guess. We're sending you a letter to confirm where you're living now, and the claims team is the right place to ask about the ring and the damage.", why: "You answered the person first, told her only what is true, and pointed her to who can really help. No guesses, no promises."}
+            - {id: b, care: 1, text: "I'm sorry for your loss. A letter is going out to confirm your address. For anything else please call the main number.", why: "Kind and accurate, but 'call the main number' sends a grieving person round again. Name the team that can help."}
+            - {id: c, care: 0, text: "Don't worry, the ring will definitely be covered.", why: "You cannot know that and the KC does not let you say it. A promise that falls through hurts far more than a plain 'I don't know'."}
+            - {id: d, care: 0, text: "That's not something I deal with. The letter will explain it.", why: "Accurate and cold. She asked a human question. Answer the person before you explain the process."}
+
+  - id: priya_first_ring
+    target_minutes: 10
+    title: Priya's first policy
+    difficulty: Intermediate
+    description: A first-time policyholder, anxious after two calls. A scanner has misread her Member Number. Find out whether it is an imaging problem, then carry on with the renewal.
+    overrides:
+      public:
+        member: {name: "Raman, Priya", age: 29, partnership_years: 2}
+        document: {member_no: "98765423"}
+    path: [open_work_item, member_mismatch, policy_active, start_renewal, address_matches, update_renewal, submit_renewal, odoc_open, odoc_success, close_work_item]
+    story:
+      who: Priya Raman, 29
+      headline: A first home, a first policy and a ring in the kitchen drawer
+      briefing:
+        - "Priya bought her first home two years ago with six years of savings. This policy is the first piece of paperwork she has ever managed on her own."
+        - "Daniel proposed in the garden last spring. She keeps the ring in the kitchen drawer when she works night shifts at the hospital, and she has already asked twice whether it is covered."
+        - "Her renewal papers came through a scanner. One digit of her Member Number is wrong in the image. She does not know that. If she did, she would panic."
+      case_note: "First-time policyholder. Anxious on previous calls and asked twice about her jewellery. Page 1 of the scan is poor quality."
+      purpose: "A swapped digit in a scan can attach her renewal to a stranger's account. Rescanning and checking the Member Number again (KC step 7) is what keeps her policy hers."
+      closing: "She will never see the scan. She will only see that her policy carried on."
+      moments:
+        - id: voicemail
+          after: member_check
+          speaker: A voicemail from Priya
+          prompt: "You have found that the Member Number on the document differs from the account. Priya left a message this morning: \"Did I fill something in wrong?\" How do you think about it?"
+          choices:
+            - {id: a, care: 2, text: "It is our scan, not her mistake. Rescan first, then call her and tell her plainly that she did nothing wrong.", why: "You took the blame on our side, where it belongs, and you will tell her. That one sentence takes a lot of worry away."}
+            - {id: b, care: 1, text: "Fix the scan first and answer her when everything is done. She does not need the details.", why: "Efficient, but she is waiting and anxious. A short 'it was on us, not you' would not cost you anything."}
+            - {id: c, care: 0, text: "Tell her to check the form she sent in.", why: "It was never her form. Blaming a member for an imaging problem costs trust you will not get back."}
+            - {id: d, care: 0, text: "Ignore the message. It is not part of the work item.", why: "She asked a real question and is waiting. A short reply is part of doing the job well."}
+        - id: callback
+          after: revalidate
+          speaker: Priya, calling on her break
+          prompt: "\"Is everything okay with my policy? I'm on my break and I'm really worried.\" The Member Number now matches after the rescan. What do you say?"
+          choices:
+            - {id: a, care: 2, text: "The scan misread one digit of your number. We have corrected it and checked it again. That was on our side, not yours. I'm carrying on with your renewal now.", why: "Short, true and warm. She hears that she did nothing wrong and that her renewal is moving."}
+            - {id: b, care: 1, text: "Your Member Number is corrected. I can't say more at the moment.", why: "True, but bare for someone anxious on a short break. One more sentence of reassurance would help."}
+            - {id: c, care: 0, text: "Your policy is renewed.", why: "It is not renewed yet. You still have steps to go. Say only what is true, even when you wish it were done."}
+            - {id: d, care: 0, text: "Our imaging pipeline sometimes misreads digits at low resolution, and that is a known issue...", why: "Too much detail for someone who wants one thing: reassurance. Keep technical explanations for people who ask for them."}
+
+  - id: hartley_heirlooms
+    target_minutes: 12
+    title: Walter's workshop
+    difficulty: Advanced
+    description: A widower doing the paperwork his wife always did. The renewal stops with a system error. Raise the IT ticket, pend the work item and tell him the truth.
+    overrides:
+      public:
+        member: {name: "Hartley, Walter", age: 78, partnership_years: 41}
+    path: [open_work_item, member_matches, policy_active, start_renewal, address_matches, update_renewal, system_error]
+    effects:
+      rating.update: {error: "{{hidden.error.message}}"}
+    story:
+      who: Walter Hartley, 78
+      headline: The paperwork Margaret always did
+      briefing:
+        - "Walter is a retired carpenter. For 41 years his wife Margaret handled the insurance, the renewals and every form that came in the post. She died last winter."
+        - "He put this renewal off twice because it was hers to do. His daughter finally sat with him and made the request. The workshop out back, with the tools he built her porch swing with, is on this policy."
+        - "Today the renewal runs into a system error. You cannot finish it. What you do next, and how you tell him, is the case."
+      case_note: "Spouse deceased last winter. Member has not handled renewals before. Daughter helped with the request. Prefers the phone to email."
+      purpose: "When the system fails, a ticket with the right details and a pended work item get the renewal done without asking Walter to start over. Doing it right means he never has to go through it again."
+      closing: "He should not have to ask twice."
+      moments:
+        - id: before_ticket
+          after: rating_update
+          speaker: The work item
+          prompt: "The renewal has stopped with an error you cannot fix. Walter is waiting by the phone. What do you do first?"
+          choices:
+            - {id: a, care: 2, text: "Raise the ticket and pend the work item so the fix is already moving, then call him with something true and specific.", why: "He gets a call with a ticket number and a plan, not an apology and a shrug."}
+            - {id: b, care: 1, text: "Call Walter straight away to explain, then do the ticket.", why: "Warm, but he would hear 'something went wrong' and nothing more. Have the ticket number in hand first."}
+            - {id: c, care: 0, text: "Leave it until tomorrow. Nobody is chasing it.", why: "Someone is. He is sitting beside the phone. The two days only start when you pend it."}
+            - {id: d, care: 0, text: "Tell him it is done and sort out the error later.", why: "Never tell a member something is done when it is not. That is the one thing that cannot be taken back."}
+        - id: phone
+          after: ticket
+          speaker: Walter, on the phone
+          prompt: "\"Is it done? I don't think I can do this twice. Margaret always did the forms.\" What do you say?"
+          choices:
+            - {id: a, care: 2, text: "I'm sorry, Mr Hartley. It ran into a system problem. I have raised a ticket and set your renewal aside, and we will look at it again in two business days. There is nothing more you need to do, and you will not have to start again.", why: "True, specific and calm. He knows what happened, what happens next and that the load is not on him."}
+            - {id: b, care: 1, text: "It hit a system error. I have raised a ticket and it will be looked at again soon.", why: "Accurate, but 'soon' leaves him waiting. The KC gives you the real number: two business days."}
+            - {id: c, care: 0, text: "It will definitely be finished tomorrow.", why: "You do not know that. The recheck is in two business days. A promise you cannot keep costs him twice."}
+            - {id: d, care: 0, text: "You will need to call back and go through it again later.", why: "He told you he cannot do it twice. The ticket and the pend exist so that he does not have to."}

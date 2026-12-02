@@ -219,7 +219,8 @@ def replay(row: SimSession) -> dict:
             engine.status_for(e.credit or 0.0)
         timeline.append({
             "seq": e.seq, "action": e.action, "label": item.label if item else
-            ("Looked at the KC or moved around" if e.kind == "info" else "Not part of the process at this point"),
+            ("Answered a moment in the story" if e.action == engine.MOMENT_ACTION else
+             "Looked at the KC or moved around" if e.kind == "info" else "Not part of the process at this point"),
             "status": status, "repeat": e.kind == "retry", "entered": e.value or {},
             "expected": {k: engine.describe(v) for k, v in item.expect.items()} if item else {},
             "kc": [{"step": n, "text": kc.step_text(n) if kc else ""} for n in item.kc] if item else [],

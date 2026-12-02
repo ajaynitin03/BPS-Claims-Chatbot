@@ -160,8 +160,8 @@ def test_questions_never_carry_the_answer_until_submitted(client, clock):
     h = headers("trainee.demo")
     watch_all(client, h, clock)
     check = client.post(f"{API}/attempts", json={"kind": "check"}, headers=h).json()
-    text = str(check)
-    assert "right_answer" not in text and "why" not in text and "answer" not in {k for q in check["questions"] for k in q}
+    keys = {k for q in check["questions"] for k in q} | set(check)
+    assert not keys & {"right_answer", "why", "answer", "correct"}
     assert len(check["questions"]) == 8 and sum(1 for q in check["questions"] if q["id"] in {"q06", "q08", "q15", "q20"}) == 4
     assert client.get(f"{API}/attempts/{check['ref']}", headers=h).json().get("result") is None
 

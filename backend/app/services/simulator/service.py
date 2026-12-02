@@ -87,6 +87,9 @@ def public_view(row: SimSession) -> dict:
     view = {"ref": row.ref, "mode": row.mode, "status": row.status, "scenario": sc.card(), "public": sc.public,
             "started_at": row.started_at.isoformat(), "kc_title": kc.title if kc else "",
             "assistant_allowed": row.mode != "test"}
+    if sc.story:
+        view["story"] = sc.story_public()
+        view["pending_moment"] = engine.pending_moment(sc, state)
     if row.mode == "guided" and kc:
         view["callouts"] = {s["id"]: s["callouts"] for s in kc.screens if s["callouts"]}
     if row.mode != "test":
@@ -100,12 +103,20 @@ def record(db: Session, row: SimSession, action: str, value: dict | None) -> dic
     sc = scenario_of(row)
     kc = kclib.get(sc.kc_id)
     state = _state(row, sc)
+    if action == engine.MOMENT_ACTION:
+        problem = engine.moment_error(sc, state, value)
+        if problem:
+            raise HTTPException(422, problem)
     out = engine.apply_action(sc, state, action, value)
     db.add(SimEvent(session_id=row.id, seq=len(row.events) + 1, action=action, value=value, kind=out.kind,
                     item_id=out.item.id if out.item else None, credit=out.credit if out.kind != "info" else None))
     db.flush()
     db.refresh(row)
     reply: dict = {"recorded": True, "effect": out.effect, "completed": False}
+    if sc.story:
+        reply["pending_moment"] = None if state.done else engine.pending_moment(sc, state)
+        if action == engine.MOMENT_ACTION and row.mode != "test":  # a test shows the reasons only at the end
+            reply["moment_feedback"] = engine.moment_feedback(sc, value["moment"], value["choice"])
     if row.mode != "test":
         reply["progress"] = _progress(sc, state)
         reply["feedback"] = _feedback(row.mode, out, kc)
