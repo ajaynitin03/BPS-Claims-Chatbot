@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import ChatAttachment, ChatMessage, Conversation
 from app.services.ai import safety
+from app.services.chat import starters
 from app.services.kc import library as kclib
 from app.services.knowledge.retriever import FTSRetriever, section_text
 
@@ -126,10 +127,10 @@ def _add_knowledge_chunks(db: Session, ctx: Context, history: list[ChatMessage],
 def _suggest(ctx: Context) -> list[str]:
     kinds = {s["kind"] for s in ctx.sources}
     if "kc" in kinds:
-        return ["What is the next step?", "What if it does not match?", "Which system do I use for this?"]
+        return list(starters.FOLLOW_UPS_KC)
     if "attachment" in kinds:
         return ["Summarise the attached file", "List anything missing or inconsistent in it"]
-    return ["How do I process a VPP non automatic renewal?", "What do I do in step 14?"]
+    return list(starters.FOLLOW_UPS_OPEN)
 
 
 def build_context(db: Session, conversation: Conversation, history: list[ChatMessage],

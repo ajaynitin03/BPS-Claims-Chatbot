@@ -213,3 +213,43 @@ def test_a_cut_off_reply_is_never_left_half_written(client, gemini, shown):
     failed = ask(client, h, new_chat(client, h), "What do I do in step 14?")
     assert failed["provider"] == "local" and "Step 14" in failed["content"]
     assert "offline answer" in failed["notice"]
+
+
+# ---- follow-ups and feedback -------------------------------------------------------------------------
+
+def test_follow_ups_never_mention_step_numbers(client):
+    h = headers()
+    chat = new_chat(client, h)
+    for question in ("what is the capital of France", "what happens if the claim amount is over the limit"):
+        got = ask(client, h, chat, question)
+        assert got["suggestions"], question
+        assert not any(__import__("re").search(r"(?i)\b(step|screen)\s*\d", s) for s in got["suggestions"]), got["suggestions"]
+
+
+def test_thumbs_down_is_audited_with_its_reason_and_a_redacted_note(client):
+    h, boss = headers(), headers("supervisor.demo")
+    chat = new_chat(client, h)
+    reply = ask(client, h, chat, "How do I open a member account?")
+    note = "wrong page, call me on 555-123-4567 or mail jo@example.com"
+    r = client.patch(f"/api/chat/messages/{reply['id']}", headers=h, json={"feedback": "down", "reason": "wrong", "note": note})
+    assert r.status_code == 200 and r.json()["feedback"] == "down"
+    rows = [x for x in client.get("/api/audit?limit=100", headers=boss).json()["items"] if x["action"] == "CHAT_FEEDBACK" and x["entity_ref"] == str(reply["id"])]
+    assert len(rows) == 1
+    state = rows[0]["new_state"]
+    assert state["rating"] == "down" and state["reason"] == "wrong"
+    assert "jo@example.com" not in json.dumps(state) and "555-123-4567" not in json.dumps(state)
+    # saying the same thing again is not a new event; taking it back is
+    client.patch(f"/api/chat/messages/{reply['id']}", headers=h, json={"feedback": "down", "reason": "wrong"})
+    client.patch(f"/api/chat/messages/{reply['id']}", headers=h, json={"feedback": None})
+    rows = [x for x in client.get("/api/audit?limit=100", headers=boss).json()["items"] if x["action"] == "CHAT_FEEDBACK" and x["entity_ref"] == str(reply["id"])]
+    assert sorted(str(x["new_state"]["rating"]) for x in rows) == ["None", "down"]
+    assert client.get("/api/audit/verify", headers=boss).json()["intact"] is True
+
+
+def test_feedback_reason_must_be_one_of_the_known_ones_and_replies_only(client):
+    h = headers()
+    chat = new_chat(client, h)
+    reply = ask(client, h, chat, "How do I open a member account?")
+    assert client.patch(f"/api/chat/messages/{reply['id']}", headers=h, json={"feedback": "down", "reason": "rude"}).status_code == 422
+    assert client.patch(f"/api/chat/messages/{reply['id']}", headers=h, json={"feedback": "down", "note": "x" * 301}).status_code == 422
+    assert client.patch(f"/api/chat/messages/{reply['id']}", headers=headers("underwriter.demo"), json={"feedback": "up"}).status_code in (403, 404)

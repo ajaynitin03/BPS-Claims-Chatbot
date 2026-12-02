@@ -23,7 +23,8 @@ from app.models import ChatAttachment, ChatMessage, Conversation, User, utcnow
 from app.schemas.api import ChatCreate, ChatFeedback, ChatSend, ChatUpdate
 from app.services.ai import safety
 from app.services.ai.service import get_ai_service
-from app.services.chat import engine, gaps
+from app.services.audit import audit
+from app.services.chat import engine, gaps, starters
 from app.services.documents.ocr import ocr_image
 from app.services.documents.scan import MalwareDetected, ScanUnavailable, scan_bytes
 from app.services.documents.upload import read_upload, safe_filename, validate_upload
@@ -150,16 +151,8 @@ def mark_gap(body: GapHandled, db: Session = Depends(get_db), _: User = Depends(
 
 
 @router.get("/starters")
-def starters():
-    prompts = [
-        {"group": "How do I…", "text": "How do I open a member account?"},
-        {"group": "How do I…", "text": "How do I process a VPP non automatic renewal?"},
-        {"group": "What if…", "text": "What do I do if the Member Number does not match?"},
-        {"group": "What if…", "text": "What if the policy address does not match the physical address?"},
-        {"group": "Errors", "text": "What happens if the renewal shows a system error?"},
-        {"group": "Where…", "text": "Which channel do I choose in Conversant, and why?"},
-    ]
-    return {"prompts": prompts, "mode": get_ai_service().status()["mode"],
+def chat_starters():
+    return {"prompts": starters.PROMPTS, "mode": get_ai_service().status()["mode"],
             "model": get_ai_service().status()["model"]}
 
 
@@ -269,7 +262,16 @@ def feedback(message_id: int, body: ChatFeedback, db: Session = Depends(get_db),
     if m.role != "assistant":
         raise HTTPException(409, "Only replies can be rated.")
     if "feedback" in body.model_fields_set:
+        previous = m.feedback
         m.feedback = body.feedback
+        if body.feedback != previous:
+            # The rating is audited with the reason. A typed note is redacted like a question and never stored in full.
+            note, pii = safety.redact(body.note or "") if body.note else (None, [])
+            audit(db, actor=user.username, role=user.role, action="CHAT_FEEDBACK", entity_type="message",
+                  entity_ref=str(m.id),
+                  new={"conversation": m.conversation_id, "rating": body.feedback,
+                       "reason": body.reason if body.feedback == "down" else None,
+                       "note": (note or "")[:300] or None, "pii_redacted": pii})
     db.commit()
     return _message(m)
 

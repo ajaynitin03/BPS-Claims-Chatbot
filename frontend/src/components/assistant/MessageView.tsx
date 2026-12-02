@@ -33,6 +33,7 @@ function systemsIn(sources: Message["sources"]): string[] {
 export default function MessageView({ message: m, last, busy, onCite, onRegenerate, onEdit, onSuggest, onChanged }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [asking, setAsking] = useState(false); // the "what was wrong?" choices after a thumbs-down
   const files = m.attachments.length > 0 && (
     <div className="files">
       {m.attachments.map((a) => a.kind === "image"
@@ -65,9 +66,13 @@ export default function MessageView({ message: m, last, busy, onCite, onRegenera
   const streaming = m.status === "streaming";
   const lookups = [...new Set(m.sources.filter((s) => s.kind === "case" || s.kind === "lookup").map((s) => s.title))];
   const cited = m.sources.filter((s) => s.cited).length;
-  async function rate(value: "up" | "down") {
-    onChanged(await api(`/chat/messages/${m.id}`, { method: "PATCH", json: { feedback: m.feedback === value ? null : value } }));
+  async function rate(value: "up" | "down" | null, reason?: string) {
+    setAsking(false);
+    try {
+      onChanged(await api(`/chat/messages/${m.id}`, { method: "PATCH", json: { feedback: value, ...(reason ? { reason } : {}) } }));
+    } catch { /* the rating is a nicety; a failed save must not break the chat */ }
   }
+  const thumbsDown = () => (m.feedback === "down" ? rate(null) : setAsking((open) => !open));
   return (
     <article className="msg assistant" aria-busy={streaming}>
       <div className="mark" aria-hidden>K</div>
@@ -87,10 +92,18 @@ export default function MessageView({ message: m, last, busy, onCite, onRegenera
           <div className="tools">
             <button type="button" title="Copy" onClick={async () => { await navigator.clipboard.writeText(m.content); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><Icon name={copied ? "check" : "copy"} /><span className="sr-only">Copy reply</span></button>
             {last && <button type="button" title="Write again" disabled={busy} onClick={onRegenerate}><Icon name="retry" /><span className="sr-only">Write again</span></button>}
-            <button type="button" title="Good reply" aria-pressed={m.feedback === "up"} onClick={() => rate("up")}><Icon name="up" /><span className="sr-only">Good reply</span></button>
-            <button type="button" title="Poor reply" aria-pressed={m.feedback === "down"} onClick={() => rate("down")}><Icon name="down" /><span className="sr-only">Poor reply</span></button>
+            <button type="button" title="Good reply" aria-pressed={m.feedback === "up"} onClick={() => rate(m.feedback === "up" ? null : "up")}><Icon name="up" /><span className="sr-only">Good reply</span></button>
+            <button type="button" title="Poor reply" aria-pressed={m.feedback === "down"} aria-expanded={asking} onClick={thumbsDown}><Icon name="down" /><span className="sr-only">Poor reply</span></button>
             {m.sources.length > 0 && <button type="button" className="sources-link" onClick={() => onCite(m.id, 0)}><Icon name="book" />{cited ? `${cited} cited` : "Sources"}</button>}
             <span className="by">{m.provider === "gemini" ? m.model?.replace("gemini-", "Gemini ").replaceAll("-", " ") : m.provider === "local" ? "Offline answer" : ""}</span>
+          </div>
+        )}
+        {asking && (
+          <div className="why-poor" role="group" aria-label="What was wrong with this reply?">
+            <span>What was wrong?</span>
+            {([["wrong", "Wrong answer"], ["unclear", "Hard to follow"], ["incomplete", "Missing something"], ["not_kc", "Not what the KC says"]] as const).map(([key, label]) =>
+              <button type="button" key={key} onClick={() => rate("down", key)}>{label}</button>)}
+            <button type="button" className="skip" onClick={() => rate("down")}>Skip</button>
           </div>
         )}
         {last && !streaming && !busy && m.suggestions.length > 0 && (

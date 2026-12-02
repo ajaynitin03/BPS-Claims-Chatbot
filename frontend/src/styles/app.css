@@ -201,7 +201,7 @@ tr.detail td { background: var(--subtle); }
   .shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .rail { flex-direction: row; align-items: center; flex-wrap: wrap; padding: 10px 12px; gap: 4px 10px; }
   .product { padding: 0; margin: 0; border: 0; } .product b { font-size: 19px; } .product b::after, .product span { display: none; }
-  .rail nav { display: flex; overflow-x: auto; flex: 1; scrollbar-width: none; } .rail nav a { white-space: nowrap; padding: 8px 10px; } .rail nav a.active::before { display: none; }
+  .rail nav { display: flex; overflow-x: auto; flex: 1; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); padding-right: 18px; } .rail nav a { white-space: nowrap; padding: 8px 10px; } .rail nav a.active::before { display: none; }
   .rail-foot { margin: 0; padding: 0; border: 0; display: flex; align-items: center; width: 100%; justify-content: space-between; }
   .rail-foot .persona small, .rail-foot .rail-button kbd { display: none; } .persona { padding: 0 6px; }
   .main { padding: 24px 14px 56px; }

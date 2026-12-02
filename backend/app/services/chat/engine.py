@@ -22,7 +22,7 @@ from app.services.ai.gemini import ProviderError, estimate_tokens
 from app.services.ai.keys import AllCredentialsUnavailable
 from app.services.ai.service import LOCAL_MODEL, AIService, get_ai_service
 from app.services.audit import audit
-from app.services.chat import gaps, scope
+from app.services.chat import gaps, scope, starters
 from app.services.chat.context import Context, build_context, render_sources
 
 log = logging.getLogger("copilot")
@@ -232,7 +232,7 @@ def _run(db: Session, message_id: int, emit: Emit, cancel: threading.Event) -> N
     if verdict.kind != "ok":  # refused or small talk: answered here, no AI request, nothing looked up
         text = verdict.reply or ""
         ctx.sources, ctx.lookups, ctx.images = [], [], []
-        ctx.suggestions = ["How do I process a VPP non automatic renewal?", "How do I open a member account?"]
+        ctx.suggestions = list(starters.FOLLOW_UPS_OPEN)
         emit("context", {"sources": [], "lookups": []})
         emit("delta", {"text": text})
     if use_gemini and not cancel.is_set():
