@@ -44,7 +44,8 @@ def test_kc_search_finds_the_right_article_among_decoys():
 def test_kc_chunks_give_one_passage_per_step_and_screen():
     chunks = dict(kclib.chunks(kclib.get(KC_ID)))
     assert "Step 7" in chunks and "Member Number does not match" in chunks["Step 7"]
-    assert any(h.startswith("Screen 4") and "Internal" in t for h, t in chunks.items())
+    assert any(h.startswith("Conversant") and "Internal" in t for h, t in chunks.items())
+    assert not any("Screen " in h or "Screen " in t for h, t in chunks.items())  # people do not know screen numbers
 
 
 # ---- scoring ----------------------------------------------------------------------------------------------

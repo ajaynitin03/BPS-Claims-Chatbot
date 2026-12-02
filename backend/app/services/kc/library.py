@@ -75,6 +75,26 @@ def render_step(step: dict) -> str:
     return " ".join(parts)
 
 
+SYSTEM_NAMES = {"enterprise worklist": "EWL"}
+
+
+def _screen(s: dict) -> dict:
+    """A screen with the words people use for it: the system ("EWL") and the page ("work item details")."""
+    name = str(s["name"])
+    head, _, rest = name.partition(" - ")
+    system = str(s.get("system") or SYSTEM_NAMES.get(head.strip().lower(), head.strip()))
+    page = rest.strip() or ("worklist" if head.strip().lower() == "enterprise worklist" else name.strip().lower())
+    if s.get("system") and not rest:
+        page = name.strip().lower()
+    return {"id": str(s["id"]), "name": name, "system": system, "page": page,
+            "callouts": [str(c) for c in s.get("callouts", [])]}
+
+
+def where(screen: dict) -> str:
+    """"EWL, work item details page": where to look, with no screen number."""
+    return f"{screen['system']}, {screen['page']} page"
+
+
 def parse_kc(raw: str, path: str = "") -> KC:
     data = yaml.safe_load(raw)
     if not isinstance(data, dict):
@@ -100,9 +120,15 @@ def parse_kc(raw: str, path: str = "") -> KC:
             if not isinstance(b.get("then", []), list):
                 raise KCError(f"step {no}: 'then' must be a list")
         by_no[no] = s
+    screen_ids = set()
     for sc in data.get("screens") or []:
         if "id" not in sc or "name" not in sc:
             raise KCError("every screen needs an id and a name")
+        screen_ids.add(str(sc["id"]))
+    for s in steps:
+        unknown = [str(x) for x in s.get("screens", []) if str(x) not in screen_ids]
+        if unknown:
+            raise KCError(f"step {s['step']} refers to unknown screen(s) {', '.join(unknown)}")
     eff = data["effective_date"]
     eff = eff if isinstance(eff, date) else date.fromisoformat(str(eff))
     return KC(
@@ -111,8 +137,7 @@ def parse_kc(raw: str, path: str = "") -> KC:
         effective_date=eff, synthetic=bool(data["synthetic"]), placeholder=bool(data.get("placeholder", False)),
         systems=[str(x) for x in data.get("systems", [])], keywords=[str(x) for x in data.get("keywords", [])],
         summary=str(data.get("summary", "")).strip(), steps=steps,
-        screens=[{"id": str(s["id"]), "name": str(s["name"]), "callouts": [str(c) for c in s.get("callouts", [])]}
-                 for s in data.get("screens") or []],
+        screens=[_screen(s) for s in data.get("screens") or []],
         path=path, sha256=hashlib.sha256(raw.encode()).hexdigest(), _by_no=by_no)
 
 
@@ -198,15 +223,30 @@ def _hit(k: KC, score: float, snippet: str) -> dict:
 
 # ---- chunks for the assistant's knowledge base -----------------------------------------------------------
 
+def _locations(kc: KC, step: dict) -> list[dict]:
+    by_id = {sc["id"]: sc for sc in kc.screens}
+    return [by_id[str(i)] for i in step.get("screens", []) if str(i) in by_id]
+
+
 def chunks(kc: KC) -> list[tuple[str, str]]:
-    """(heading, text) pairs: one overview, one per step, one per screen that has an on-screen instruction."""
-    out = [("Overview", f"{kc.kc_id} {kc.title}. {kc.summary} Systems used: {', '.join(kc.systems)}. "
+    """(heading, text) pairs: an overview, one per step, one per screen with an on-screen instruction.
+
+    Nothing here mentions a screen number, because people do not know them. A step says where to do it ("In EWL, on the
+    work item details page") and carries the on-screen instruction, so a question about how to do something finds the
+    step, the place and the instruction together.
+    """
+    systems = ", ".join(kc.systems)
+    out = [("Overview", f"{kc.kc_id} {kc.title}. {kc.summary} Systems used: {systems}. "
                         f"The article has steps {kc.numbers()[0]} to {kc.numbers()[-1]}.")]
     for s in kc.steps:
-        out.append((f"Step {s['step']}", f"{kc.kc_id} Step {s['step']}: {render_step(s)}"))
+        text = f"{kc.kc_id} Step {s['step']}: {render_step(s)}"
+        places = _locations(kc, s)
+        if places:
+            text += " Where to do it: " + "; ".join(
+                f"in {where(p)}" + (" (" + "; ".join(c.rstrip(".") for c in p["callouts"]) + ")" if p["callouts"] else "") for p in places) + "."
+        out.append((f"Step {s['step']}", text))
     for sc in kc.screens:
         if sc["callouts"]:
-            out.append((f"Screen {sc['id']}: {sc['name']}",
-                        f"{kc.kc_id} Screen {sc['id']} ({sc['name']}). On-screen instruction: "
-                        + " ".join(sc["callouts"])))
+            out.append((f"{sc['system']}: {sc['page']} page",
+                        f"{kc.kc_id} In {where(sc)}. On-screen instruction: " + "; ".join(c.rstrip(".") for c in sc["callouts"]) + "."))
     return out
