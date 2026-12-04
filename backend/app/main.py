@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api import auth, chat, kc, platform
+from app.api import auth, chat, insights, kc, platform
 from app.core.config import get_settings
 from app.db.session import SessionLocal, create_all
 from app.models import User
@@ -109,7 +109,7 @@ async def request_context(request: Request, call_next):
         correlation_id.reset(token)
 
 
-for r in (auth.router, platform.public, platform.router, chat.router, kc.kc_router):
+for r in (auth.router, platform.public, platform.router, chat.router, insights.router, kc.kc_router):
     app.include_router(r)
 
 

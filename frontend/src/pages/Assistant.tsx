@@ -256,6 +256,7 @@ export default function Assistant({ user }: { user: any }) {
         <header className="top">
           <button type="button" className="icon only-narrow" onClick={() => setDrawer(true)} aria-label="Open chat list"><Icon name="menu" /></button>
           <h1>{current?.title ?? "New chat"}</h1>
+          <span className="scope-pill"><i />Answers from approved KCs only · Claims &amp; quotes</span>
         </header>
 
         <div className="thread" ref={thread} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
@@ -275,7 +276,7 @@ export default function Assistant({ user }: { user: any }) {
                     </button>
                   ))}
                 </div>
-                <p className="fine">Not sure of the wording? Type it your own way. If the KC does not cover it, I will say so and your question is passed to a supervisor.</p>
+                <p className="fine">Not sure of the wording? Type it your own way. If the KC does not cover it, I will say so, and the gap is flagged to the KC owners.</p>
               </div>
             )}
             {messages.map((m, i) => (
@@ -308,7 +309,7 @@ export default function Assistant({ user }: { user: any }) {
                   {uploading > 0 && <span className="file-chip loading">Reading file…</span>}
                 </div>
               )}
-              <textarea ref={input} rows={1} value={text} maxLength={8000} placeholder="Ask about any step in a KC" aria-label="Message"
+              <textarea ref={input} rows={1} value={text} maxLength={8000} placeholder="Ask about a claims or quote step…" aria-label="Message"
                 onChange={(e) => setText(e.target.value)} onPaste={onPaste}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />
               <div className="composer-bar">
@@ -322,7 +323,7 @@ export default function Assistant({ user }: { user: any }) {
                   : <button type="submit" className="go" disabled={(!text.trim() && !files.length) || uploading > 0} aria-label="Send" title="Send"><Icon name="send" /></button>}
               </div>
             </form>
-            <p className="disclaimer">Replies can be wrong. Check the KC step before you act on one.</p>
+            <p className="disclaimer">Answers come only from approved Knowledge Center articles. Check the KC step before you act on one. Your supervisor can see questions to improve the KCs.</p>
           </div>
         </div>
         {dragging && <div className="drop-hint">Drop files to attach</div>}
@@ -334,7 +335,7 @@ export default function Assistant({ user }: { user: any }) {
           <div className="source-list">
             {panelSources.map((s) => (
               <section key={s.n} className={s.n === panel.n ? "chosen" : ""} ref={(el) => { if (el && s.n === panel.n) el.scrollIntoView({ block: "nearest" }); }}>
-                <div className="source-title"><b>{s.n}</b><div><strong>{s.title}</strong><span>{s.section}{s.cited ? " · cited" : ""}</span></div></div>
+                <div className="source-title"><b>{s.n}</b><div><strong>{s.section || s.title}</strong><span>{(s as any).kc_id ?? s.title}{s.cited ? " · cited" : ""}</span></div></div>
                 <p>{s.text}</p>
                 {s.link && <Link to={s.link}>Open in the knowledge library</Link>}
               </section>

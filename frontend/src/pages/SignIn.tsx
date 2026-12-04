@@ -5,7 +5,7 @@ import { ErrorNote } from "../components/ui";
 const ROLE_BLURB: Record<string, string> = {
   "trainee.demo": "Asks the assistant", "processor.demo": "Uses the assistant while working",
   "underwriter.demo": "Uses the assistant while working", "senior.demo": "Uses the assistant while working",
-  "supervisor.demo": "Reviews every attempt", "admin.demo": "Administration",
+  "supervisor.demo": "Reviews KC insights", "admin.demo": "Administration",
 };
 
 export default function SignIn({ onSignedIn }: { onSignedIn: (user: any) => void }) {
@@ -27,10 +27,10 @@ export default function SignIn({ onSignedIn }: { onSignedIn: (user: any) => void
       <section className="signin-hero">
         <span className="mark">KC Assistant</span>
         <div>
-          <h1>Learn the process, the right way.</h1>
+          <h1>The right step, every time.</h1>
           <p>Ask a question about a Knowledge Center procedure, claim or quote. Every answer comes only from the KC and says where to find it.</p>
         </div>
-        <ul><li>KC-only answers</li><li>Shows where to look</li><li>Question audit log</li><li>Tamper-evident record</li></ul>
+        <ul><li>KC-only answers</li><li>Shows where to look</li><li>Supervisor insights</li><li>Tamper-evident record</li></ul>
       </section>
       <div className="signin-card">
         <h2>Who is at the desk?</h2>

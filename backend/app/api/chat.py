@@ -19,7 +19,7 @@ from app.api import serializers as ser
 from app.api.deps import ai_rate_limit, current_user, require_role
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.models import ChatAttachment, ChatMessage, Conversation, User, utcnow
+from app.models import ChatAttachment, ChatMessage, Conversation, QuestionLog, User, utcnow
 from app.schemas.api import ChatCreate, ChatFeedback, ChatSend, ChatUpdate
 from app.services.ai import safety
 from app.services.ai.service import get_ai_service
@@ -264,6 +264,9 @@ def feedback(message_id: int, body: ChatFeedback, db: Session = Depends(get_db),
     if "feedback" in body.model_fields_set:
         previous = m.feedback
         m.feedback = body.feedback
+        for row in db.scalars(select(QuestionLog).where(QuestionLog.message_id == m.id)):
+            row.feedback = body.feedback
+            row.reason = body.reason if body.feedback == "down" else None
         if body.feedback != previous:
             # The rating is audited with the reason. A typed note is redacted like a question and never stored in full.
             note, pii = safety.redact(body.note or "") if body.note else (None, [])

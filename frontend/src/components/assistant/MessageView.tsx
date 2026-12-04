@@ -11,6 +11,15 @@ const Markdown = memo(({ text, onCite }: { text: string; onCite: (n: number) => 
       ? <button type="button" className="cite" onClick={() => onCite(Number(href.slice(6)))} aria-label={`Source ${href.slice(6)}`}>{children}</button>
       : <a href={href} target="_blank" rel="noreferrer noopener">{children}</a>,
     img: ({ alt }) => <span>{alt}</span>, // replies never load remote pictures
+    p: ({ children }) => {
+      const kids = Array.isArray(children) ? children : [children];
+      const first: any = kids[0];
+      const text = first?.props?.children;
+      const m = first?.type === "strong" && typeof text === "string" ? /^Step (\d+)\s*:?\s*(.*)$/.exec(text) : null;
+      return m ? (
+        <div className="stepline"><span className="num">{m[1]}</span><p><strong>{m[2] || `Step ${m[1]}`}</strong>{kids.slice(1)}</p></div>
+      ) : <p>{children}</p>;
+    },
     table: ({ children }) => <div className="md-table"><table>{children}</table></div>,
   }}>{text}</ReactMarkdown>
 ));
@@ -20,6 +29,14 @@ type Props = {
   onCite: (messageId: number, n: number) => void; onRegenerate: () => void; onEdit: (m: Message, text: string) => void;
   onSuggest: (text: string) => void; onChanged: (m: Message) => void;
 };
+
+function kcBadge(sources: Message["sources"]): string | null {
+  const kcs = sources.filter((s) => s.kind === "kc");
+  if (!kcs.length) return null;
+  const first: any = kcs[0];
+  const steps = [...new Set(kcs.map((s: any) => s.step).filter(Boolean))] as number[];
+  return `${first.kc_id ?? first.title}${steps.length ? ` · Step${steps.length > 1 ? "s" : ""} ${steps.join(", ")}` : ""}`;
+}
 
 function systemsIn(sources: Message["sources"]): string[] {
   const found = new Set<string>();
@@ -77,6 +94,7 @@ export default function MessageView({ message: m, last, busy, onCite, onRegenera
     <article className="msg assistant" aria-busy={streaming}>
       <div className="mark" aria-hidden>K</div>
       <div className="body">
+        {!streaming && kcBadge(m.sources) && <div className="kc-badge">{kcBadge(m.sources)}</div>}
         {lookups.length > 0 && <div className="lookups">Looked up {lookups.join(" · ")}</div>}
         {streaming && !m.content && <div className="thinking" role="status"><i /><i /><i /><span>{m.waiting ?? "Thinking"}</span></div>}
         {m.content && <div className={`prose${streaming ? " typing" : ""}`}><Markdown text={linkCitations(m.content, m.sources)} onCite={(n) => onCite(m.id, n)} /></div>}
@@ -101,7 +119,7 @@ export default function MessageView({ message: m, last, busy, onCite, onRegenera
         {asking && (
           <div className="why-poor" role="group" aria-label="What was wrong with this reply?">
             <span>What was wrong?</span>
-            {([["wrong", "Wrong answer"], ["unclear", "Hard to follow"], ["incomplete", "Missing something"], ["not_kc", "Not what the KC says"]] as const).map(([key, label]) =>
+            {([["wrong", "Wrong answer"], ["unclear", "Hard to follow"], ["incomplete", "Missing something"], ["not_kc", "Not what the KC says"], ["kc_issue", "Report a KC issue"]] as const).map(([key, label]) =>
               <button type="button" key={key} onClick={() => rate("down", key)}>{label}</button>)}
             <button type="button" className="skip" onClick={() => rate("down")}>Skip</button>
           </div>

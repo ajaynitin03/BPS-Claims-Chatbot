@@ -12,7 +12,7 @@ export default function Questions() {
   );
 }
 
-function Gaps() {
+export function Gaps() {
   const [all, setAll] = useState(false);
   const { data, error, loading, reload } = useApi(`/chat/gaps${all ? "?handled=true" : ""}`);
   const action = useAction();

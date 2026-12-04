@@ -27,5 +27,5 @@ class ChatSend(Strict):
 
 class ChatFeedback(Strict):
     feedback: Literal["up", "down"] | None = None
-    reason: Literal["wrong", "unclear", "incomplete", "not_kc", "other"] | None = None  # why a reply was rated down
+    reason: Literal["wrong", "unclear", "incomplete", "not_kc", "kc_issue", "other"] | None = None  # why a reply was rated down
     note: str | None = Field(None, max_length=300)

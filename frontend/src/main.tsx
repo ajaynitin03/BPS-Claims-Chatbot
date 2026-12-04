@@ -1,5 +1,5 @@
-import "@fontsource-variable/source-serif-4";
-import "@fontsource-variable/source-sans-3";
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/inter";
 import "./styles/app.css";
 import "./styles/features.css";
 import { Component, ReactNode, StrictMode, useCallback, useEffect, useState } from "react";
@@ -11,13 +11,13 @@ import { AppContext, ErrorNote } from "./components/ui";
 import Assistant from "./pages/Assistant";
 import Audit from "./pages/Audit";
 import Knowledge from "./pages/Knowledge";
-import Questions from "./pages/Questions";
+import Insights from "./pages/Insights";
 import SignIn from "./pages/SignIn";
+import "./styles/theme.css"; // last, so it overrides every earlier stylesheet
 
 const navFor = (role: string): [string, string][] => [
   ["/assistant", "Assistant"], ["/knowledge", "Knowledge Center"],
-  ...(role === "supervisor" || role === "admin" ? [["/questions", "Questions"] as [string, string]] : []),
-  ...(role === "trainee" ? [] : [["/audit", "Audit log"] as [string, string]]),
+  ...(role === "supervisor" || role === "admin" ? [["/insights", "Insights"] as [string, string], ["/audit", "Audit log"] as [string, string]] : []),
 ];
 
 function App() {
@@ -70,7 +70,7 @@ function App() {
         {banner}
         <div className="shell">
           <aside className="rail">
-            <NavLink to="/" className="product" aria-label="Home"><b>KC Assistant</b><span>{meta?.org_name ?? "USSA"} insurance operations</span></NavLink>
+            <NavLink to="/" className="product" aria-label="Home"><i className="logo" aria-hidden>K</i><span className="pname"><b>KC Assistant</b><span>Claims &amp; quotes operations</span></span></NavLink>
             <nav aria-label="Main">{navFor(user.role).map(([to, text]) => <NavLink key={to} to={to}>{text}</NavLink>)}</nav>
             <div className="rail-foot">
               <button className="rail-button" onClick={() => setPalette(true)}>Search <kbd>Ctrl K</kbd></button>
@@ -87,8 +87,9 @@ function App() {
                   <Routes>
                     <Route path="/" element={<Navigate to="/assistant" replace />} />
                     <Route path="/knowledge" element={<Knowledge />} />
-                    <Route path="/questions" element={user.role === "supervisor" || user.role === "admin" ? <Questions /> : <Navigate to="/" replace />} />
-                    <Route path="/audit" element={<Audit />} />
+                    <Route path="/insights" element={user.role === "supervisor" || user.role === "admin" ? <Insights /> : <Navigate to="/" replace />} />
+                    <Route path="/questions" element={<Navigate to="/insights" replace />} />
+                    <Route path="/audit" element={user.role === "supervisor" || user.role === "admin" ? <Audit /> : <Navigate to="/" replace />} />
                     <Route path="*" element={<div className="empty">This page does not exist.</div>} />
                   </Routes>
                 </div>

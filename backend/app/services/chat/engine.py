@@ -12,11 +12,12 @@ import time
 from collections.abc import Callable
 from datetime import date
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.db.session import SessionLocal
-from app.models import AIRun, ChatMessage, utcnow
+from app.models import AIRun, ChatMessage, QuestionLog, User, utcnow
 from app.services.ai import safety
 from app.services.ai.gemini import ProviderError, estimate_tokens
 from app.services.ai.keys import AllCredentialsUnavailable
@@ -152,7 +153,7 @@ def _step_block(s: dict) -> str:
     return "\n".join(lines)
 
 
-def local_reply(ctx: Context, question: str) -> str:
+def local_reply(ctx: Context, question: str, offline: bool = True) -> str:
     """Offline answer built only from what was looked up, so nothing can be invented."""
     steps = [s for s in ctx.sources if s["kind"] == "kc" and s.get("step") and s.get("instruction")][:2]
     others = [s for s in ctx.sources if s["kind"] == "kc" and not s.get("instruction")][:3 - len(steps)]
@@ -165,6 +166,8 @@ def local_reply(ctx: Context, question: str) -> str:
     if files:
         return "Here is what I read in your file.\n\n" + "\n\n".join(
             f"**{s['title']}** [{s['n']}]\n\n{s['text'][:600]}" for s in files)
+    if not offline:
+        return "That isn't covered in the KCs I have. Search the KC in Confluence, or ask a supervisor."
     return ("That isn't covered in the KCs I have. Search the KC in Confluence, or ask a supervisor. In offline mode I "
             "can only answer from the KC articles and your attachments; general questions need the Gemini connection.")
 
@@ -228,7 +231,10 @@ def _run(db: Session, message_id: int, emit: Emit, cancel: threading.Event) -> N
     text, status, notice, model = "", "complete", None, None
     verdict = scope.classify(message.content or "", has_kc_source=any("step" in lk for lk in ctx.lookups),
                              has_attachment=any(s["kind"] == "attachment" for s in ctx.sources))
-    use_gemini = ai.provider is not None and verdict.kind == "ok"
+    # Hard rule: the model is only ever asked when an approved KC passage (or the person's own file) was found.
+    # With nothing to ground an answer in, the reply is "not covered" and no AI request is made.
+    grounded = any(s["kind"] in ("kc", "attachment") for s in ctx.sources)
+    use_gemini = ai.provider is not None and verdict.kind == "ok" and grounded
     if verdict.kind != "ok":  # refused or small talk: answered here, no AI request, nothing looked up
         text = verdict.reply or ""
         ctx.sources, ctx.lookups, ctx.images = [], [], []
@@ -244,7 +250,7 @@ def _run(db: Session, message_id: int, emit: Emit, cancel: threading.Event) -> N
     if not text and status != "stopped":
         if notice:
             notice = f"{notice} Showing an offline answer from the workspace instead."
-        text = local_reply(ctx, message.content)
+        text = local_reply(ctx, message.content, offline=ai.provider is None)
         emit("delta", {"text": text})
     elif notice:
         notice = f"{notice} The answer above may be incomplete."
@@ -259,7 +265,10 @@ def _run(db: Session, message_id: int, emit: Emit, cancel: threading.Event) -> N
                       "Check it against the article.")
             emit("reset", {})
             emit("delta", {"text": text})
-    text, cited = clean_citations(tidy(text, message.content), ctx.sources)
+    text = tidy(text, message.content)
+    if provider == "gemini":
+        text = safety.redact(text)[0]  # nothing personal leaves in an answer, whatever the model wrote
+    text, cited = clean_citations(text, ctx.sources)
     gap = False
     if verdict.kind == "ok" and not stopped_empty and gaps.is_gap(message.content, [s for s in ctx.sources if s["kind"] == "kc"],
                                          any(s["kind"] == "attachment" for s in ctx.sources), text):
@@ -293,6 +302,13 @@ def _run(db: Session, message_id: int, emit: Emit, cancel: threading.Event) -> N
                "chars": len(message.content or ""), "pii_redacted": pii, "outcome": outcome, "flags": list(verdict.flags),
                "attachments": len(message.attachments), "provider": provider, "prompt_version": PROMPT_VERSION,
                "sources": refs[:12]}, ai_run_id=run.id)
+    kc_src = [x for x in reply.sources if x.get("kind") == "kc"]
+    top = next((x for x in kc_src if x.get("cited")), kc_src[0] if kc_src else None)
+    db.add(QuestionLog(username=conversation.owner,
+                       role=db.scalar(select(User.role).where(User.username == conversation.owner)) or "", question=redacted[:1000],
+                       normalized=gaps.normalize(redacted), outcome=outcome,
+                       kc_id=top.get("kc_id") if top else None, step=top.get("step") if top else None,
+                       refs=refs[:12], flags=list(verdict.flags), message_id=reply.id))
     db.commit()
 
 

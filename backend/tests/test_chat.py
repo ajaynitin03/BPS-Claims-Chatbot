@@ -116,7 +116,7 @@ def test_stop_keeps_the_partial_reply(client, gemini):
 
     stopper = threading.Thread(target=press_stop)
     stopper.start()
-    reply = ask(client, h, chat, "write a long email to the member about the renewal")
+    reply = ask(client, h, chat, "how do I open a member account, write a long email to the member about the renewal")
     stopper.join()
     assert reply["status"] == "stopped" and reply["content"] == "First part. "
 

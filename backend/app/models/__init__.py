@@ -243,3 +243,23 @@ class KCGap(Base):
     conversation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     handled: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class QuestionLog(Base):
+    """One row per question asked. Feeds supervisor Insights. Holds the redacted question, the outcome and KC
+    references only: never KC text and never the answer."""
+    __tablename__ = "question_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    username: Mapped[str] = mapped_column(String(64), index=True)
+    role: Mapped[str] = mapped_column(String(32), default="")
+    question: Mapped[str] = mapped_column(String(1000))  # PII-redacted
+    normalized: Mapped[str] = mapped_column(String(200), index=True)
+    outcome: Mapped[str] = mapped_column(String(16), index=True)  # answered | not_covered | off_topic | blocked | smalltalk | stopped
+    kc_id: Mapped[str | None] = mapped_column(String(48), nullable=True, index=True)
+    step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    refs: Mapped[list] = mapped_column(JSON, default=list)
+    flags: Mapped[list] = mapped_column(JSON, default=list)
+    message_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)  # the assistant reply
+    feedback: Mapped[str | None] = mapped_column(String(8), nullable=True)  # up | down
+    reason: Mapped[str | None] = mapped_column(String(16), nullable=True)

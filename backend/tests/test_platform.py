@@ -93,7 +93,7 @@ def test_malware_scanner_outcomes(client, monkeypatch):
 # ---------------------------------------------------------------- audit, reset, retention
 def test_audit_chain_detects_tampering(client):
     get(client, "/api/knowledge")
-    assert get(client, "/api/audit/verify")["intact"]
+    assert get(client, "/api/audit/verify", user="supervisor.demo")["intact"]
     with SessionLocal() as db:
         row = db.scalar(select(AuditLog).where(AuditLog.action == "DEMO_DATA_RESET").limit(1))
         original = row.actor
@@ -112,7 +112,7 @@ def test_reset_archives_the_audit_trail(client):
     client.cookies.clear()
     archives = list(get_settings().audit_archive_dir.glob("audit-*.jsonl"))
     assert archives and json.loads(archives[-1].read_text(encoding="utf-8").splitlines()[0])["entry_hash"]
-    assert get(client, "/api/audit/verify")["intact"]
+    assert get(client, "/api/audit/verify", user="supervisor.demo")["intact"]
 
 
 def test_retention_purge_and_system_status(client):
@@ -175,4 +175,6 @@ def test_trainees_cannot_read_the_audit_trail_through_the_api(client):
     h = headers("trainee.demo")
     for path in ("/api/audit", "/api/audit/verify", "/api/ai-runs/1"):
         assert client.get(path, headers=h).status_code == 403
-    assert client.get("/api/audit", headers=headers("processor.demo")).status_code == 200
+    for role in ("processor.demo", "underwriter.demo"):  # ordinary staff cannot read colleagues' activity
+        assert client.get("/api/audit", headers=headers(role)).status_code == 403
+    assert client.get("/api/audit", headers=headers("supervisor.demo")).status_code == 200
