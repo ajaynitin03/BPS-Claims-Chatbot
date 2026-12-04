@@ -26,10 +26,6 @@ export default function Insights() {
   const summary = useApi(`/insights/summary?days=${days}`);
   const themes = useApi(`/insights/themes?days=${days}`);
   const queue = useApi(`/insights/queue?days=${days}`);
-  const kcs = useApi(`/insights/kcs?days=${days}`);
-  const [kc, setKc] = useState<string>("");
-  const chosen = kc || kcs.data?.kcs?.[0]?.kc_id || "";
-  const heat = useApi(chosen ? `/insights/heatmap?kc_id=${encodeURIComponent(chosen)}&days=${days}` : null);
   const detail = useApi(open ? `/insights/questions?theme=${encodeURIComponent(open)}&days=${days}${reveal ? "&reveal=true" : ""}` : null);
   const cur = summary.data?.current, prev = summary.data?.previous;
 
@@ -60,12 +56,12 @@ export default function Insights() {
           <State loading={themes.loading} error={themes.error} empty={themes.data && !themes.data.themes.length} emptyText="No questions yet in this period.">
             {themes.data?.themes?.length > 0 && (
               <div className="table-wrap" tabIndex={0}><table>
-                <thead><tr><th>Question</th><th>KC · step</th><th className="right">Asked</th><th className="right">People</th><th>Helpful</th></tr></thead>
+                <thead><tr><th>Question</th><th>Knowledge Center article</th><th className="right">Asked</th><th className="right">People</th><th>Helpful</th></tr></thead>
                 <tbody>{themes.data.themes.slice(0, 12).map((t: any) => (
                   <tr key={t.key} className="clickable" tabIndex={0} onClick={() => { setOpen(open === t.key ? null : t.key); setReveal(false); }}
                     onKeyDown={(e) => e.key === "Enter" && setOpen(open === t.key ? null : t.key)}>
                     <td><b>{t.label}</b></td>
-                    <td className="small">{t.kind === "gap" ? <Tag tone="bad">No KC covers this</Tag> : `${t.kc_id}${t.step ? ` · ${t.step}` : ""}`}</td>
+                    <td className="small">{t.kind === "gap" ? <Tag tone="bad">No KC covers this</Tag> : <><b>{t.kc_id}</b>{t.step ? ` · step ${t.step}` : ""}{t.kc_title && <div className="muted small">{t.kc_title}</div>}</>}</td>
                     <td className="right mono">{t.asked}</td><td className="right mono">{t.people}</td>
                     <td>{t.helpful_pct === null ? <span className="muted small">—</span> : <Tag tone={t.helpful_pct >= 80 ? "ok" : t.helpful_pct >= 60 ? "warn" : "bad"}>{t.helpful_pct}%</Tag>}</td>
                   </tr>
@@ -102,27 +98,6 @@ export default function Insights() {
           </State>
         </section>
       </div>
-
-      <section className="panel">
-        <header><h2>Where people get stuck</h2>
-          <select value={chosen} onChange={(e) => setKc(e.target.value)} aria-label="Knowledge Center article">
-            {(kcs.data?.kcs ?? []).map((k: any) => <option key={k.kc_id} value={k.kc_id}>{k.kc_id} · {k.title}</option>)}
-          </select>
-        </header>
-        <State loading={heat.loading} error={heat.error} empty={!chosen || (heat.data && !heat.data.steps.length)} emptyText="No step-level questions yet.">
-          {heat.data && (
-            <>
-              <div className="heat" role="img" aria-label="Questions per step">{heat.data.steps.map((s: any) => (
-                <div key={s.step} className="cell" title={`Step ${s.step}: ${s.asked} questions`}
-                  style={{ background: `color-mix(in srgb, var(--navy) ${heat.data.max ? Math.round(10 + 90 * s.asked / heat.data.max) : 10}%, #fff)`, color: s.asked / (heat.data.max || 1) > 0.5 ? "#fff" : "var(--navy)" }}>
-                  <b>{s.step}</b><span>{s.asked}</span>
-                </div>
-              ))}</div>
-              <p className="small muted">Darker = more questions about that step. Click-through to the questions is in the table above.</p>
-            </>
-          )}
-        </State>
-      </section>
 
       <Gaps />
     </>
